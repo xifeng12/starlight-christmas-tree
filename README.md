@@ -2,7 +2,7 @@
 
 把好朋友的照片挂满一棵会发光的 3D 粒子圣诞树。可以用手指、鼠标或摄像头手势控制，电脑、手机和平板都能打开。
 
-**▶ 在线体验：{{PAGES_URL}}**
+**▶ 在线体验：[xifeng12.github.io/starlight-christmas-tree](https://xifeng12.github.io/starlight-christmas-tree/)**
 
 <img src="docs/desktop.jpg" alt="电脑端效果" width="820">
 
