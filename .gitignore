@@ -1,0 +1,9 @@
+# 本地备份和效果图草稿，不放进仓库（原版在第一次提交里）
+christmas_tree_friends.original.html
+mockup/
+
+# 导出的分享版里带着照片，别误提交
+圣诞树分享版*.html
+
+.DS_Store
+Thumbs.db
