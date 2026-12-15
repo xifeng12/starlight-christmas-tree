@@ -1240,6 +1240,34 @@
       #webcam-pip.portrait-cam { width: 120px; }
       #webcam-pip .pip-stage { max-height: 46vh; }
     }
+    body.receiving :is(#btn-album, #btn-settings, #btn-speed, #btn-outro, #hero-eyebrow,
+      .theme-switcher-bar, .en-countdown-wrap, .cn-countdown-pill, .bottom-row,
+      #modal-album, #modal-settings, #modal-text, #music-src-upload, #btn-music-replace) { display:none !important; }
+    body.receiving :is(#gift-progress, #btn-finale-cta) { bottom:calc(24px + env(safe-area-inset-bottom, 0px)); }
+    body.receiving #gift-progress { pointer-events:auto; padding:12px 20px; border:1px solid #fcd34d66; font-size:14px; }
+    body.receiving #btn-magic:disabled { visibility:hidden; }
+    .order-tools { display:flex; border-top:1px solid #fde68a24; }
+    .order-tools button { flex:1; color:#fde68a; min-height:34px; font-size:16px; }
+    .order-tools button:disabled { opacity:.25; }
+    .drag-handle { touch-action:none; cursor:grab; }
+    .album-card.drop-target { border-color:#fde68a; box-shadow:0 0 10px #fcd34d; }
+    @media (max-height:800px) {
+      #modal-album .modal-card { overflow-y:auto; }
+      #modal-album .modal-card > * { flex-shrink:0; }
+      #album-grid { flex:1 0 215px; }
+    }
+    #crop select { background:#20283d; color:#fef3c7; padding:5px 8px; border:1px solid #fde68a55; border-radius:8px; }
+    #crop { margin:auto; padding:16px; border-radius:20px; width:min(92vw,400px); max-height:94vh;
+      background:#12172a; border:1px solid #fde68a55; color:#fef3c7; text-align:center; }
+    #crop::backdrop { background:#020617d9; }
+    #crop canvas { display:block; position:static; width:min(100%,46vh); height:auto; margin:12px auto;
+      border-radius:12px; touch-action:none; cursor:move; pointer-events:auto; }
+    #crop .choices { display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+    #crop button { padding:9px 14px; border-radius:20px; font-size:14px; }
+    #crop button[aria-pressed="true"] { color:#fde68a; border-color:#fcd34d; }
+    #crop input[type=range] { width:68%; vertical-align:middle; }
+    #crop p { margin:10px 0; font-size:13px; color:#cbd5e1; }
+    #import-errors { margin:0 20px; font-size:12px; color:#fecdd3; max-height:44px; overflow:auto; overflow-wrap:anywhere; }
   </style>
 
   <!-- Bundled Offline Three.js + UnrealBloomPass Postprocessing Engine -->
@@ -1395,7 +1423,7 @@
       <button id="btn-outro" type="button" title="谢幕：照片汇入星星，浮出你的祝福" class="glass-btn icon-btn" style="width:40px;height:40px;font-size:11px;font-weight:600;color:var(--gold-200);">谢幕</button>
     </div>
 
-    <div id="gift-progress" class="glass-panel hidden" role="status"></div>
+    <button type="button" id="gift-progress" class="glass-panel hidden" aria-live="polite" disabled></button>
     <button id="btn-finale-cta" type="button" class="gold-cta hidden">收下祝福 ✨</button>
 
     <!-- Focused Photo Action Bar -->
@@ -1485,7 +1513,7 @@
             <div class="flex items-center justify-center shrink-0" style="width:40px;height:40px;border-radius:12px;background:rgba(251,191,36,0.16);color:var(--gold-300);font-size:18px;">⬆</div>
             <div>
               <div style="font-size:14px;font-weight:500;color:var(--gold-100);">点击选择或批量上传好友头像</div>
-              <div style="font-size:11px;color:var(--slate-400);margin-top:2px;">支持 JPG / PNG / WebP，自动裁切压缩为发光方形相框</div>
+              <div style="font-size:11px;color:var(--slate-400);margin-top:2px;">可保留完整照片或手动裁剪，支持批量应用</div>
             </div>
           </div>
           <span style="padding:6px 14px;border-radius:999px;background:rgba(251,191,36,0.2);border:1px solid rgba(252,211,77,0.4);color:var(--gold-200);font-size:12px;font-weight:500;">选择图片</span>
@@ -1493,6 +1521,7 @@
         </label>
       </div>
 
+      <div id="import-errors" role="status"></div>
       <div id="album-grid" class="album-grid custom-scroll"></div>
 
       <div class="share-row inline" style="margin-bottom:10px;">
@@ -1520,6 +1549,25 @@
       </div>
     </div>
   </div>
+
+  <dialog id="crop" aria-label="照片取景">
+    <form method="dialog">
+      <strong></strong>
+      <canvas width="512" height="512"></canvas>
+      <div class="choices">
+        <button type="button" class="glass-btn" id="fit">完整显示</button>
+        <button type="button" class="glass-btn" id="fill">方形裁剪</button>
+      </div>
+      <p>方形裁剪时拖动照片调整位置</p>
+      <label>缩放 <input type="range" min="1" max="4" step="0.01" /></label>
+      <p><label>清晰度 <select id="resolution"><option value="512">标准 · 512</option><option value="1024" selected>高清 · 1024</option></select></label></p>
+      <label style="font-size:13px"><input type="checkbox" /> 其余照片沿用此模式和清晰度，自动居中</label>
+      <div class="choices">
+        <button value="stop">结束导入</button><button value="skip">跳过</button>
+        <button value="ok" class="gold-cta">使用照片</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Text editor: a photo's name & note, or the greeting on the cover and finale -->
   <div id="modal-text" class="modal-backdrop hidden" style="z-index:45;">
@@ -1669,13 +1717,14 @@
       } catch (e) { return null; }
     })();
     // 分享版用独立的存储空间：朋友自己做过的树不会盖住分享来的照片
+    document.body.classList.toggle('receiving', !!BUNDLE);
     const STORAGE_SCOPE = BUNDLE ? ':' + BUNDLE.id : '';
     const STORAGE_KEY_AVATARS = 'xmas_tree_avatars_v3' + STORAGE_SCOPE;
     const STORAGE_KEY_THEME = 'xmas_tree_theme_v1' + STORAGE_SCOPE;
     const STORAGE_KEY_QUALITY = 'xmas_tree_quality_v1';
     const STORAGE_KEY_CARD = 'xmas_tree_card_v1' + STORAGE_SCOPE;
     const STORAGE_KEY_SEEN = 'xmas_tree_seen_v1' + STORAGE_SCOPE;        // the full opening has been watched here
-    const STORAGE_KEY_UNLOCK = 'xmas_tree_unwrapped_v1' + STORAGE_SCOPE; // every box was opened once (share copies)
+    const PROGRESS_KEY = 'xmas_tree_opened_v2' + STORAGE_SCOPE;
     const STORAGE_KEY_MUTE = 'xmas_tree_mute_v1';
     const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -2006,27 +2055,61 @@
       return c.toDataURL('image/png');
     }
 
-    function compressImageFile(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('read error'));
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const side = Math.min(img.width, img.height);
-            const sx = (img.width - side) / 2;
-            const sy = (img.height - side) / 2;
-            const canvas = document.createElement('canvas');
-            canvas.width = 256;
-            canvas.height = 256;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
-            resolve(canvas.toDataURL('image/jpeg', 0.86));
-          };
-          img.onerror = () => reject(new Error('decode error'));
-          img.src = e.target.result;
+    const crop = document.getElementById('crop');
+    function frameImage(img, canvas, opt) {
+      const size = canvas.width, ctx = canvas.getContext('2d');
+      const ratio = size / (opt.fit ? Math.max(img.width, img.height) : Math.min(img.width, img.height)) * opt.zoom;
+      const w = img.width * ratio, h = img.height * ratio;
+      const clamp = (v, len) => len <= size ? (size - len) / 2 : Math.max(size - len, Math.min(0, v));
+      opt.x = clamp((size - w) / 2 + opt.dx * size, w);
+      opt.y = clamp((size - h) / 2 + opt.dy * size, h);
+      ctx.fillStyle = '#f5eddf';
+      ctx.fillRect(0, 0, size, size);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, opt.x, opt.y, w, h);
+      opt.dx = (opt.x - (size - w) / 2) / size;
+      opt.dy = (opt.y - (size - h) / 2) / size;
+    }
+    function chooseCrop(img, title, more) {
+      const canvas = crop.querySelector('canvas'), zoom = crop.querySelector('input[type=range]');
+      const batch = crop.querySelector('input[type=checkbox]');
+      const fit = crop.querySelector('#fit'), fill = crop.querySelector('#fill');
+      const opt = {};
+      const paint = () => frameImage(img, canvas, opt);
+      function reset(full) {
+        Object.assign(opt, { fit: full, zoom: 1, dx: 0, dy: 0 });
+        zoom.value = 1;
+        zoom.disabled = full;
+        fit.setAttribute('aria-pressed', String(full));
+        fill.setAttribute('aria-pressed', String(!full));
+        paint();
+      }
+      crop.querySelector('strong').textContent = title;
+      batch.checked = false;
+      batch.parentElement.hidden = !more;
+      fit.onclick = () => reset(true);
+      fill.onclick = () => reset(false);
+      zoom.oninput = () => { opt.zoom = Number(zoom.value); paint(); };
+      let start;
+      canvas.onpointerdown = e => {
+        if (!e.isPrimary || opt.fit) return;
+        canvas.setPointerCapture(e.pointerId);
+        start = { x: e.clientX, y: e.clientY, dx: opt.dx, dy: opt.dy };
+      };
+      canvas.onpointermove = e => {
+        if (!start || !canvas.hasPointerCapture(e.pointerId)) return;
+        opt.dx = start.dx + (e.clientX - start.x) / canvas.clientWidth;
+        opt.dy = start.dy + (e.clientY - start.y) / canvas.clientWidth;
+        paint();
+      };
+      reset(true);
+      crop.returnValue = 'stop';
+      return new Promise(resolve => {
+        crop.onclose = () => {
+          fit.onclick = fill.onclick = zoom.oninput = canvas.onpointerdown = canvas.onpointermove = crop.onclose = null;
+          resolve({ action: crop.returnValue, opt, batch: batch.checked });
         };
-        reader.readAsDataURL(file);
+        crop.showModal();
       });
     }
 
@@ -2056,53 +2139,53 @@
       }));
     }
 
-    // 尽量把全部照片存进浏览器；空间不够时存下能放下的最多张（相册里排在前面的），返回没存下的张数
-    function persistAvatarList(list) {
-      const trySave = (arr) => {
-        try { localStorage.setItem(STORAGE_KEY_AVATARS, JSON.stringify(arr)); return true; } catch (e) { return false; }
-      };
-      if (trySave(list)) return 0;
-      try { localStorage.removeItem(STORAGE_KEY_AVATARS); } catch (e) {}
-      if (trySave(list)) return 0;
-      let lo = 0, hi = list.length - 1;
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        if (trySave(list.slice(0, mid))) lo = mid; else hi = mid - 1;
-      }
-      if (lo > 0) trySave(list.slice(0, lo));
-      else { try { localStorage.removeItem(STORAGE_KEY_AVATARS); } catch (e) {} }
-      return list.length - lo;
+    let albumDB;
+    function albumTransaction(list) {
+      return new Promise((resolve, reject) => {
+        const tx = albumDB.transaction('albums', list ? 'readwrite' : 'readonly');
+        const store = tx.objectStore('albums');
+        const req = list ? store.put(list, STORAGE_KEY_AVATARS) : store.get(STORAGE_KEY_AVATARS);
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error);
+      });
     }
 
     function updateStorageNote() {
       const el = document.getElementById('album-storage-note');
       if (!el) return;
-      const lost = state.unsavedAvatars || 0;
-      el.classList.toggle('warn', lost > 0);
-      if (lost > 0) {
-        el.textContent = lost >= state.avatars.length
-          ? `⚠ 这个浏览器没法保存照片（可能是无痕模式或空间已满），刷新后 ${lost} 张照片都会消失。点「导出分享版」可以把它们存进文件。`
-          : `⚠ 浏览器存储空间不够：相册里排在最后的 ${lost} 张照片刷新后会消失。点「导出分享版」可以把全部照片存进文件。`;
-      } else if (BUNDLE) {
-        el.textContent = '这是一份分享版，打开就带着分享时的照片；你在这里做的修改只保存在这台设备的浏览器里。';
-      } else {
-        el.textContent = '照片只保存在这台设备的浏览器里，朋友打开你的链接是看不到的。想让朋友看到，请点「导出分享版」。';
-      }
+      el.classList.toggle('warn', !!state.saveFailed);
+      el.textContent = state.saveFailed ? '本次更改未保存，刷新会丢失。请先导出分享版。'
+        : '照片仅保存在本机。拖动 ⠿ 或点左右箭头排序，导出后再发给朋友。';
     }
 
-    function saveAvatarsToStorage() {
-      const lost = persistAvatarList(state.avatars.map(packAvatar));
-      state.unsavedAvatars = lost;
+    async function saveAvatarsToStorage() {
+      const list = state.avatars.map(packAvatar);
+      try {
+        if (albumDB) {
+          await albumTransaction(list);
+          try { localStorage.removeItem(STORAGE_KEY_AVATARS); } catch {}
+        } else localStorage.setItem(STORAGE_KEY_AVATARS, JSON.stringify(list));
+        state.saveFailed = false;
+      } catch {
+        state.saveFailed = true;
+        showToast('本次更改未保存，请先导出分享版', 6000);
+      }
       updateStorageNote();
-      if (lost > 0) {
-        showToast(lost >= state.avatars.length
-          ? `⚠ 这个浏览器没法保存照片，刷新后会消失；可在相册里「导出分享版」存进文件`
-          : `⚠ 存储空间不够，有 ${lost} 张照片刷新后会消失；可在相册里「导出分享版」存进文件`, 7000);
-      }
-      return lost;
+      return state.saveFailed;
     }
 
-    function loadInitialAvatars() {
+    async function loadInitialAvatars() {
+      if (BUNDLE) { state.avatars = defaultAvatars(); return; }
+      try {
+        albumDB = await new Promise((resolve, reject) => {
+          const req = indexedDB.open('xmas_tree_photos', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('albums');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const saved = await albumTransaction();
+        if (Array.isArray(saved)) { state.avatars = saved.map(unpackAvatar).filter(Boolean); return; }
+      } catch { albumDB = null; }
       try {
         const raw = localStorage.getItem(STORAGE_KEY_AVATARS);
         if (raw) {
@@ -2665,12 +2748,13 @@
     const bowGeo = new THREE.SphereGeometry(0.045, 12, 8);
     const CARD_HAND_FONT = '"STKaiti", "KaiTi", "Kaiti SC", "楷体", "Songti SC", serif';
 
-    function drawCardCanvas(img, name, accent) {
+    function drawCardCanvas(img, name, accent, scale = 1) {
       const W = 300, Hc = 360;
       const c = document.createElement('canvas');
-      c.width = W;
-      c.height = Hc;
+      c.width = W * scale;
+      c.height = Hc * scale;
       const g = c.getContext('2d');
+      g.scale(scale, scale);
       g.save();
       g.beginPath(); g.roundRect(4, 4, W - 8, Hc - 8, 18); g.clip();
       const paper = g.createLinearGradient(0, 0, 0, Hc);
@@ -2967,8 +3051,7 @@
         img.onload = () => {
           if (!photoFrames.includes(pf)) return;
           pf.img = img;
-          pf.tex.image = drawCardCanvas(img, name, (LOOKS[state.theme] || LOOKS.friendship).accent);
-          pf.tex.needsUpdate = true;
+          paintFrame(pf);
         };
         img.src = avatar.url;
       });
@@ -2978,11 +3061,18 @@
       updateGiftProgress();
     }
 
+    // Keep only the selected frame at high resolution.
+    function paintFrame(pf) {
+      const focused = state.mode === 'focus' && state.focusIndex === pf.index;
+      const scale = focused && pf.img ? (pf.img.naturalWidth > 512 ? 4 : 2) : 1;
+      if (pf.tex.image.width !== 300 * scale) pf.tex.dispose();
+      pf.tex.image = drawCardCanvas(pf.img, pf.name, LOOKS[state.theme].accent, scale);
+      pf.tex.needsUpdate = true;
+    }
     function repaintPhotoFrames() {
       const L = LOOKS[state.theme] || LOOKS.friendship;
       photoFrames.forEach((pf) => {
-        pf.tex.image = drawCardCanvas(pf.img, pf.name, L.accent);
-        pf.tex.needsUpdate = true;
+        paintFrame(pf);
         pf.halo.material.color.set(L.glow);
         if (pf.back) { dropCardBack(pf); ensureCardBack(pf); }
         if (pf.gift) {
@@ -3259,17 +3349,29 @@
 
     const openedCount = () => photoFrames.reduce((n, pf) => n + (state.opened.has(pf.id) ? 1 : 0), 0);
     const allOpened = () => photoFrames.length > 0 && openedCount() === photoFrames.length;
-    // In a share copy the photos stay a surprise: no "burst open everything" until each box was unwrapped once
-    const scatterLocked = () => !!BUNDLE && state.photoStyle === 'gift' && photoFrames.length > 1 && !allOpened() && lsGet(STORAGE_KEY_UNLOCK) !== '1';
+    const receivingGifts = () => !!BUNDLE && state.photoStyle === 'gift';
+    const scatterLocked = () => receivingGifts() && !allOpened();
+    function rememberGift(pf) {
+      if (state.opened.has(pf.id)) return;
+      state.opened.add(pf.id);
+      if (receivingGifts()) lsSet(PROGRESS_KEY, JSON.stringify([...state.opened]));
+      updateGiftProgress();
+    }
     function updateGiftProgress() {
       const n = openedCount(), done = allOpened();
-      const idle = state.photoStyle === 'gift' && state.mode === 'tree' && n > 0;
+      const idle = state.photoStyle === 'gift' && state.mode === 'tree' && (n > 0 || BUNDLE);
       const bar = document.getElementById('gift-progress');
-      bar.textContent = `🎁 已拆 ${n} / ${photoFrames.length}`;
+      bar.disabled = !receivingGifts();
+      bar.textContent = BUNDLE ? (n ? '拆下一份' : '拆第一份礼物') + '  ·  ' + n + ' / ' + photoFrames.length : `🎁 已拆 ${n} / ${photoFrames.length}`;
       bar.classList.toggle('hidden', !idle || done);
-      document.getElementById('btn-finale-cta').classList.toggle('hidden', !idle || !done);
+      document.getElementById('btn-magic').disabled = scatterLocked();
+      const ready = BUNDLE && state.photoStyle === 'hang' ? state.mode === 'tree' : idle && done;
+      document.getElementById('btn-finale-cta').classList.toggle('hidden', !ready);
     }
-
+    document.getElementById('gift-progress').onclick = () => {
+      const idx = photoFrames.findIndex(p => !state.opened.has(p.id));
+      if (idx >= 0) setMode('focus', idx);
+    };
     function syncCardText() {
       const c = state.card;
       document.getElementById('cover-title').textContent = c.to ? `给 ${c.to} 的圣诞礼物` : '给你的圣诞礼物';
@@ -3366,6 +3468,8 @@
       if (stage.phase && stage.phase !== 'end') return;
       setMode('tree');
       state.opened.clear();
+      if (receivingGifts()) lsSet(PROGRESS_KEY, '[]');
+      updateGiftProgress();
       state.scatterProgress = state.targetScatter = 0;
       if (REDUCED_MOTION) { finishIntro(); return; }
       playIntro(false);
@@ -3387,7 +3491,7 @@
     }
 
     function startOutro() {
-      if (stage.phase) return;
+      if (stage.phase || scatterLocked()) return;
       setMode('tree');
       state.targetRotX = 0.08;
       state.targetZoom = 1;
@@ -3679,10 +3783,14 @@
         showToast('请先在“回忆相册”中添加好友头像哦');
         return;
       }
+      const previous = state.mode === 'focus' && photoFrames[state.focusIndex];
       state.mode = newMode;
       if (typeof specificFocusIdx === 'number' && photoFrames.length > 0) {
         state.focusIndex = (specificFocusIdx + photoFrames.length) % photoFrames.length;
       }
+      const selected = newMode === 'focus' && photoFrames[state.focusIndex];
+      if (previous && previous !== selected) paintFrame(previous);
+      if (selected && previous !== selected) paintFrame(selected);
       // scatter = spinning galaxy; focus keeps the tree in place and dims it behind the photo
       state.targetScatter = newMode === 'scatter' ? 1 : 0;
       state.faceGift = newMode === 'focus' && state.photoStyle === 'gift';   // turn the tree so this box faces us
@@ -3703,8 +3811,7 @@
         document.getElementById('btn-flip').classList.toggle('hidden', !pf.msg);
         document.getElementById('flip-sep').classList.toggle('hidden', !pf.msg);
         document.getElementById('btn-flip').textContent = '翻到背面';
-        state.opened.add(pf.id);
-        if (allOpened()) lsSet(STORAGE_KEY_UNLOCK, '1');
+        if (!receivingGifts()) rememberGift(pf);
         if (pf.msg && !state.flipHinted) {
           state.flipHinted = true;
           setTimeout(() => { if (state.mode === 'focus' && !photoFrames.some((p) => p.flipTo)) showToast('点一下照片，背面有话 💌', 3600); }, state.photoStyle === 'gift' ? 2100 : 900);
@@ -4741,7 +4848,7 @@
       }
     });
 
-    loadCustomTrackFromDB().then((saved) => {
+    if (!BUNDLE) loadCustomTrackFromDB().then((saved) => {
       if (saved && saved.blob) attachCustomTrack(saved.name, saved.blob);
       syncMusicUI();
     });
@@ -5033,6 +5140,39 @@
       musicPopover.classList.add('hidden');
     }
 
+    async function movePhoto(from, to) {
+      if (from === to || to < 0 || to >= state.avatars.length) return;
+      const [item] = state.avatars.splice(from, 1);
+      state.avatars.splice(to, 0, item);
+      await saveAvatarsToStorage();
+      rebuildPhotoFrames();
+      renderAlbumGrid();
+      albumGrid.children[to]?.scrollIntoView({ block: 'nearest' });
+    }
+    function setupOrder(card, idx) {
+      const [prev, handle, next] = card.querySelectorAll('.order-tools button');
+      prev.disabled = idx === 0;
+      next.disabled = idx === state.avatars.length - 1;
+      prev.onclick = () => movePhoto(idx, idx - 1);
+      next.onclick = () => movePhoto(idx, idx + 1);
+      let target;
+      handle.onpointerdown = e => {
+        if (e.isPrimary) handle.setPointerCapture(e.pointerId);
+      };
+      handle.onpointermove = e => {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        const rect = albumGrid.getBoundingClientRect();
+        if (e.clientY < rect.top + 25) albumGrid.scrollTop -= 12;
+        if (e.clientY > rect.bottom - 25) albumGrid.scrollTop += 12;
+        target?.classList.remove('drop-target');
+        target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.album-card');
+        target?.classList.add('drop-target');
+      };
+      handle.onpointerup = () => {
+        if (target) movePhoto(idx, Array.from(albumGrid.children).indexOf(target));
+      };
+      handle.onlostpointercapture = () => { target?.classList.remove('drop-target'); target = null; };
+    }
     function renderAlbumGrid() {
       albumGrid.innerHTML = '';
       if (state.avatars.length === 0) {
@@ -5046,6 +5186,9 @@
           <img alt="" />
           <div class="album-card-label"></div>
           <button type="button" class="album-note-btn"></button>
+          <div class="order-tools">
+            <button aria-label="前移">‹</button><button class="drag-handle" aria-label="拖动排序" title="拖动排序">⠿</button><button aria-label="后移">›</button>
+          </div>
           <button type="button" class="album-del-btn" title="删除">✕</button>
         `;
         const noteBtn = card.querySelector('.album-note-btn');
@@ -5054,10 +5197,10 @@
         noteBtn.addEventListener('click', () => openTextForm('写在照片背面', [
           { key: 'name', label: '名字（挂在礼物盒上）', value: av.name, max: 14, required: true },
           { key: 'msg', label: '一句话（拆开后翻面能看到）', value: av.msg || '', max: NOTE_MAX, rows: 3, hint: '比如：谢谢你陪我走过这一年' }
-        ], (v) => {
+        ], async (v) => {
           av.name = v.name || av.name;
           av.msg = noteText(v.msg);
-          const lost = saveAvatarsToStorage();
+          const lost = await saveAvatarsToStorage();
           rebuildPhotoFrames();
           renderAlbumGrid();
           if (!lost) showToast('已保存');
@@ -5076,11 +5219,13 @@
           rebuildPhotoFrames();
           renderAlbumGrid();
         });
+        setupOrder(card, idx);
         albumGrid.appendChild(card);
       });
     }
 
     document.getElementById('btn-album').addEventListener('click', () => {
+      if (BUNDLE) return;
       renderAlbumGrid();
       updateStorageNote();
       modalAlbum.classList.remove('hidden');
@@ -5089,38 +5234,57 @@
     document.getElementById('btn-album-done').addEventListener('click', () => modalAlbum.classList.add('hidden'));
 
     document.getElementById('file-upload').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (files.length === 0) return;
-      let added = 0;
-      for (const file of files) {
+      const input = e.target, files = Array.from(input.files || []);
+      if (!files.length) return;
+      const errors = document.getElementById('import-errors');
+      const added = [], failed = [];
+      input.disabled = true;
+      errors.textContent = '';
+      let batchFit;
+      for (const [i, file] of files.entries()) {
+        const src = URL.createObjectURL(file);
         try {
-          const url = await compressImageFile(file);
-          const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 14) || '好友';
-          state.avatars.unshift({
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          let opt = { fit: batchFit, dx: 0, dy: 0, zoom: 1 };
+          if (batchFit === undefined) {
+            const choice = await chooseCrop(img, '照片取景 · ' + (i + 1) + ' / ' + files.length, i + 1 < files.length);
+            if (choice.action === 'stop') break;
+            if (choice.action !== 'ok') continue;
+            opt = choice.opt;
+            if (choice.batch) batchFit = opt.fit;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = Number(document.getElementById('resolution').value);
+          frameImage(img, canvas, opt);
+          added.push({
             id: 'u-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            name: cleanName,
-            url
+            name: file.name.replace(/\.[^.]+$/, '').slice(0, 14) || '好友',
+            url: canvas.toDataURL('image/jpeg', 0.91)
           });
-          added++;
-        } catch (err) {}
+        } catch { failed.push(file.name); }
+        finally { URL.revokeObjectURL(src); }
       }
-      if (added > 0) {
-        const lost = saveAvatarsToStorage();
+      input.value = '';
+      input.disabled = false;
+      if (failed.length) errors.textContent = `导入失败 ${failed.length} 张：${failed.join('、')}`;
+      if (added.length) {
+        state.avatars.unshift(...added);
         rebuildPhotoFrames();
         renderAlbumGrid();
-        if (!lost) showToast(state.photoStyle === 'gift' ? `树下多了 ${added} 份礼物，点照片下面可以写一句话 💌` : `已成功挂上 ${added} 张照片 ✨`);
+        albumGrid.scrollTop = 0;
+        if (!await saveAvatarsToStorage()) showToast(`已添加 ${added.length} 张照片，拖动 ⠿ 调整顺序`);
       }
-      e.target.value = '';
     });
 
     const resetBtn = document.getElementById('btn-reset-avatars');
-    if (BUNDLE) resetBtn.textContent = '恢复分享时的照片';
-    resetBtn.addEventListener('click', () => {
+    resetBtn.addEventListener('click', async () => {
       state.avatars = defaultAvatars();
-      const lost = saveAvatarsToStorage();
+      const lost = await saveAvatarsToStorage();
       rebuildPhotoFrames();
       renderAlbumGrid();
-      if (!lost) showToast(BUNDLE ? `已恢复分享时的 ${state.avatars.length} 张照片` : '已恢复 12 张默认示例头像');
+      if (!lost) showToast('已恢复 12 张默认示例头像');
     });
 
     document.getElementById('btn-clear-avatars').addEventListener('click', () => {
@@ -5196,7 +5360,7 @@
 
     // Settings Modal
     const modalSettings = document.getElementById('modal-settings');
-    document.getElementById('btn-settings').addEventListener('click', () => modalSettings.classList.remove('hidden'));
+    document.getElementById('btn-settings').addEventListener('click', () => !BUNDLE && modalSettings.classList.remove('hidden'));
     document.getElementById('close-settings').addEventListener('click', () => modalSettings.classList.add('hidden'));
 
     function applyTheme(themeKey, silent = false) {
@@ -5316,6 +5480,7 @@
 
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      if (crop.open) return;
       if (stage.phase) {
         if (stage.phase === 'end') { if (e.code === 'Escape') leaveFinale(); }
         else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) stageTap(); }
@@ -5325,6 +5490,7 @@
         if (e.code === 'Escape') modalText.classList.add('hidden');
         return;
       }
+      if (!modalAlbum.classList.contains('hidden') && e.code !== 'Escape') return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -5368,6 +5534,8 @@
         if (G.k > 0 || Math.abs(faceErr) < 0.6) G.k = Math.min(1, G.k + dt / 1.7);
       } else G.k = Math.max(0, G.k - dt / 1.05);
       const lidT = Math.max(S(G.k, 0, 0.32), S(sp, 0.02, 0.2));
+      // Count an actual reveal, not a quick tap through several unopened boxes.
+      if (focused && G.k >= 0.6 && pf.img && receivingGifts()) rememberGift(pf);
       const rise = S(G.k, 0.2, 0.6), fly = S(G.k, 0.52, 1);
       G.lid.rotation.x = -1.95 * (focused ? backOut(lidT) : lidT);
 
@@ -5520,7 +5688,7 @@
         giftHop.next -= dt;
         if (giftHop.next <= 0) {
           giftHop.next = 2.6 + rand() * 2.4;
-          const near = photoFrames.filter((pf) => pf.gift.group.getWorldPosition(tmpVec).z > 1);
+          const near = photoFrames.filter((pf) => (!receivingGifts() || !state.opened.has(pf.id)) && pf.gift.group.getWorldPosition(tmpVec).z > 1);
           if (near.length) near[Math.floor(rand() * near.length)].gift.hop = 0;
           if (!state.hinted) { state.hinted = true; showToast('照片都藏进礼物盒啦，点一个拆开看看 🎁', 4200); }
         }
@@ -5603,7 +5771,7 @@
 
     // Boot immediately with zero network wait
     try {
-      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || (BUNDLE && BUNDLE.theme);
+      const savedTheme = BUNDLE ? BUNDLE.theme : localStorage.getItem(STORAGE_KEY_THEME);
       if (savedTheme && THEMES[savedTheme]) state.theme = savedTheme;
     } catch (e) {
       if (BUNDLE && THEMES[BUNDLE.theme]) state.theme = BUNDLE.theme;
@@ -5611,15 +5779,24 @@
     if (IS_MOBILE || window.matchMedia('(pointer: coarse)').matches) {
       document.querySelectorAll('.touch-hint').forEach((el) => { el.hidden = false; });
     }
-    loadInitialAvatars();
-    try { state.card = cleanCard(JSON.parse(lsGet(STORAGE_KEY_CARD))); } catch (e) {}
-    if (BUNDLE && !lsGet(STORAGE_KEY_CARD)) state.card = BUNDLE.card;
+    if (BUNDLE) {
+      try {
+        const ids = JSON.parse(lsGet(PROGRESS_KEY));
+        if (Array.isArray(ids)) state.opened = new Set(ids);
+      } catch {}
+    }
+    await loadInitialAvatars();
+    if (BUNDLE) state.card = BUNDLE.card;
+    else {
+      try { state.card = cleanCard(JSON.parse(lsGet(STORAGE_KEY_CARD))); } catch {}
+    }
     syncCardText();
-    let savedPhotos = null;
-    try { savedPhotos = localStorage.getItem(STORAGE_KEY_PHOTOS); } catch (e) {}
-    applyPhotoStyle(savedPhotos || (BUNDLE && BUNDLE.photos) || 'gift', true);
+    applyPhotoStyle(BUNDLE ? BUNDLE.photos : lsGet(STORAGE_KEY_PHOTOS), true);
     applyTier(quality.tier);
     applyTheme(state.theme, true);
+    if (BUNDLE) {
+      document.getElementById('hero-subtitle').textContent = receivingGifts() ? '轻点礼物盒，拆开一段回忆' : '轻点照片，看看背后的故事';
+    }
     syncMusicUI();
     onResize();
     state.camDist = state.baseDist;
