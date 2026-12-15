@@ -5,5 +5,8 @@ mockup/
 # 导出的分享版里带着照片，别误提交
 圣诞树分享版*.html
 
+# 贺卡页导出的视频，体积大
+*.mp4
+
 .DS_Store
 Thumbs.db

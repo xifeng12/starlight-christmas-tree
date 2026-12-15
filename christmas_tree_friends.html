@@ -115,6 +115,130 @@
       #hud-root { padding: 24px; }
     }
 
+    input, textarea { user-select: text; -webkit-user-select: text; }
+
+    /* Opening & finale: the HUD steps aside, one layer takes the taps */
+    body.stage .hud-layer, body.stage #toast, body.stage #reveal-ui-btn, body.stage #cursor-reticle {
+      opacity: 0 !important;
+      visibility: hidden;
+      pointer-events: none !important;
+    }
+    #stage-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 36;
+      display: none;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+      text-align: center;
+      font-family: "STKaiti", "KaiTi", "Kaiti SC", "楷体", "Songti SC", "Noto Serif SC", serif;
+    }
+    body.stage #stage-layer { display: block; }
+    #stage-layer[data-phase="end"] { cursor: default; }
+    .stage-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      padding: 0 28px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.9s ease, transform 1.1s ease, visibility 0s linear 0.9s;
+      transform: translateY(10px);
+    }
+    #stage-layer[data-phase="cover"] #cover,
+    #stage-layer[data-phase="end"] #finale { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+    #cover { top: 54%; pointer-events: none; }
+    #stage-layer[data-phase="intro"] #cover { transition-duration: 0.35s, 0.5s, 0s; transition-delay: 0s, 0s, 0.35s; }
+    #cover-title { font-size: clamp(25px, 5.4vw, 42px); color: #fdf0cf; letter-spacing: 0.06em; text-shadow: 0 0 26px rgba(248, 210, 124, 0.5); overflow-wrap: anywhere; }
+    #cover-from { margin-top: 10px; font-size: 16px; color: rgba(253, 240, 207, 0.72); }
+    #cover-tap { margin-top: 34px; font: 400 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: rgba(226, 232, 240, 0.86); animation: breathe 2.4s ease-in-out infinite; }
+    #cover-tap small { display: block; font-size: 12px; color: rgba(203, 213, 225, 0.66); }
+    @keyframes breathe { 50% { opacity: 0.45; } }
+    #finale { top: 50%; }
+    #finale > div { transform: translateY(-38%); }
+    #finale::before {
+      content: "";
+      position: absolute;
+      left: 50%; top: 0;
+      width: min(1100px, 130vw); height: 460px;
+      transform: translate(-50%, -44%);
+      background: radial-gradient(closest-side, rgba(3, 5, 16, 0.72), rgba(3, 5, 16, 0));
+      pointer-events: none;
+    }
+    #finale-wish {
+      max-width: 820px;
+      margin: 0 auto;
+      font-size: max(19px, min(clamp(27px, 5.2vw, 50px), calc((100vw - 64px) / var(--n, 12) / 1.06)));   /* the longest phrase fits on one line */
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+      color: #fff3d2;
+      text-shadow: 0 0 30px rgba(248, 210, 124, 0.6), 0 2px 10px rgba(0, 0, 0, 0.5);
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+    #finale-wish span { display: inline-block; }
+    #finale-sign { margin-top: 16px; font-size: clamp(16px, 2.6vw, 21px); color: rgba(253, 240, 207, 0.82); }
+    .finale-actions { display: flex; justify-content: center; gap: 12px; margin-top: 34px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .finale-actions button { padding: 10px 20px; border-radius: 999px; font-size: 14px; min-height: 42px; }
+    #stage-skip {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+      font: 400 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: rgba(203, 213, 225, 0.6);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+    #stage-layer[data-phase="intro"] #stage-skip, #stage-layer[data-phase="outro"] #stage-skip { opacity: 1; transition-delay: 1s; }
+
+    /* Unwrapping progress, then the way into the finale */
+    #gift-progress, #btn-finale-cta {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 19;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    #gift-progress { padding: 5px 14px; font-size: 12px; color: var(--gold-100); pointer-events: none; }
+    #btn-finale-cta { pointer-events: auto; padding: 10px 24px; font-size: 15px; box-shadow: 0 0 28px rgba(251, 191, 36, 0.5); animation: ctaGlow 2.2s ease-in-out infinite; }
+    @keyframes ctaGlow { 50% { box-shadow: 0 0 44px rgba(251, 191, 36, 0.85); } }
+    @media (prefers-reduced-motion: reduce) { #cover-tap, #btn-finale-cta { animation: none; } }
+
+    .album-note-btn {
+      display: block;
+      width: 100%;
+      min-height: 32px;
+      padding: 6px 8px;
+      font-size: 11px;
+      color: var(--slate-300);
+      background: rgba(0, 0, 0, 0.3);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .album-note-btn.empty { color: var(--gold-300); }
+    .album-note-btn:hover { background: rgba(251, 191, 36, 0.14); }
+    .text-form { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .text-form label { display: block; font-size: 12px; color: rgba(253, 230, 138, 0.86); }
+    .text-form input, .text-form textarea {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(252, 211, 77, 0.3);
+      background: rgba(0, 0, 0, 0.35);
+      color: #f8fafc;
+      font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;   /* 16px: iOS does not zoom in */
+      resize: none;
+    }
+    .text-form input:focus, .text-form textarea:focus { outline: 2px solid rgba(252, 211, 77, 0.7); outline-offset: 1px; }
+
     #reveal-ui-btn {
       position: fixed;
       bottom: 18px;
@@ -918,7 +1042,7 @@
       margin-top: 8px;
     }
 
-    .theme-opt {
+    .theme-opt, .theme-opt-like {
       border-radius: 12px;
       padding: 8px;
       font-size: 12px;
@@ -1018,6 +1142,9 @@
       }
       .right-mid-controls > * { width: 34px !important; height: 34px !important; }
       #focus-bar { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); gap: 4px; padding: 6px 10px; max-width: calc(100vw - 24px); }
+      #gift-progress, #btn-finale-cta { bottom: calc(122px + env(safe-area-inset-bottom, 0px)); }
+      #focus-bar.has-note #focus-label, #focus-bar.has-note .label-sep { display: none; }
+      .share-row.inline { flex-direction: row; align-items: center; }
       .mode-btn { padding: 8px 11px; }
       #music-popover { width: min(276px, calc(100vw - 24px)); }
       .modal-desc { display: none; }
@@ -1050,7 +1177,7 @@
 
     /* Touch-friendly targets & hover cleanup */
     @media (pointer: coarse) {
-      .mode-btn, .theme-pill, .pill-btn, .cam-toggle-btn, .quality-opt, .theme-opt, .music-tab { min-height: 40px; }
+      .mode-btn, .theme-pill, .pill-btn, .cam-toggle-btn, .quality-opt, .theme-opt, .theme-opt-like, .music-tab { min-height: 40px; }
       .modal-close { width: 40px; height: 40px; }
       #focus-bar button { min-height: 36px; padding: 6px 10px !important; }
       .pip-mini-btn { padding: 6px 10px; }
@@ -1084,6 +1211,10 @@
       .mode-btn { font-size: 11px; padding: 5px 9px; min-height: 34px; }
       .cam-toggle-btn { font-size: 11px; padding: 5px 12px; min-height: 34px; }
       #focus-bar { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); padding: 4px 12px; font-size: 11px; }
+      #gift-progress, #btn-finale-cta { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+      #btn-finale-cta { padding: 6px 18px; font-size: 13px; }
+      #cover-tap { margin-top: 14px; }
+      .finale-actions { margin-top: 16px; }
       .modal-card { max-height: calc(100vh - 20px); }
       #webcam-pip {
         width: 176px;
@@ -1133,8 +1264,25 @@
     })();
   </script>
 </head>
-<body>
+<body class="stage">
   <div id="canvas-container"></div>
+  <!-- 进场封面、谢幕祝福；进出场时由这一层接收点击 -->
+  <div id="stage-layer" data-phase="" role="button" tabindex="0" aria-label="点一下打开圣诞礼物">
+    <div id="cover" class="stage-panel">
+      <div id="cover-title"></div>
+      <div id="cover-from"></div>
+      <div id="cover-tap">点一下打开<small id="cover-sound">会播放音乐</small></div>
+    </div>
+    <div id="finale" class="stage-panel"><div>
+      <div id="finale-wish"></div>
+      <div id="finale-sign"></div>
+      <div class="finale-actions">
+        <button id="btn-finale-replay" type="button" class="glass-btn">再看一次</button>
+        <button id="btn-finale-back" type="button" class="glass-btn">回到树旁</button>
+      </div>
+    </div></div>
+    <div id="stage-skip">轻点跳过</div>
+  </div>
   <div id="vignette" aria-hidden="true"></div>
   <div id="cursor-reticle"></div>
 
@@ -1149,7 +1297,7 @@
       <div class="pointer-events-auto" style="max-width:340px;">
         <div id="hero-eyebrow" class="eyebrow">FRIENDSHIP · STARLIGHT TREE</div>
         <h1 id="hero-title" class="font-serif-title">Merry <br />Christmas</h1>
-        <div id="hero-subtitle" class="hero-sub">把好朋友的笑脸挂满星光圣诞树</div>
+        <div id="hero-subtitle" class="hero-sub">把好朋友的笑脸装进树下的礼物盒</div>
         <div class="glass-panel cn-countdown-pill">
           <span class="cn-dot"></span>
           <span id="cn-countdown">距离圣诞节 --天 --时 --分 --秒</span>
@@ -1244,14 +1392,20 @@
       <button id="btn-magic" type="button" title="切换散开 / 聚拢特效" class="blue-gold-orb flex items-center justify-center">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
       </button>
+      <button id="btn-outro" type="button" title="谢幕：照片汇入星星，浮出你的祝福" class="glass-btn icon-btn" style="width:40px;height:40px;font-size:11px;font-weight:600;color:var(--gold-200);">谢幕</button>
     </div>
+
+    <div id="gift-progress" class="glass-panel hidden" role="status"></div>
+    <button id="btn-finale-cta" type="button" class="gold-cta hidden">收下祝福 ✨</button>
 
     <!-- Focused Photo Action Bar -->
     <div id="focus-bar" class="hidden glass-panel">
       <button id="btn-prev-photo" type="button" class="inline-flex items-center" style="gap:3px;padding:2px 6px;">‹ 上一张</button>
       <span style="color:rgba(252,211,77,0.3);">|</span>
       <span id="focus-label" style="color:var(--gold-200);font-weight:500;padding:0 4px;">好友相框 #1</span>
-      <span style="color:rgba(252,211,77,0.3);">|</span>
+      <span class="label-sep" style="color:rgba(252,211,77,0.3);">|</span>
+      <button id="btn-flip" type="button" class="hidden" style="color:var(--gold-200);font-weight:600;padding:2px 6px;">翻到背面</button>
+      <span id="flip-sep" class="hidden" style="color:rgba(252,211,77,0.3);">|</span>
       <button id="btn-next-photo" type="button" class="inline-flex items-center" style="gap:3px;padding:2px 6px;">下一张 ›</button>
       <span style="color:rgba(252,211,77,0.3);">|</span>
       <button id="btn-close-focus" type="button" style="color:var(--rose-200);padding:2px 6px;">放回树上</button>
@@ -1319,8 +1473,8 @@
     <div class="glass-panel modal-card">
       <div class="modal-header">
         <div>
-          <h2 class="modal-title">✨ 回忆相册 · 好友头像挂件</h2>
-          <p class="modal-desc" style="font-size:12px;color:rgba(203,213,225,0.8);margin:4px 0 0 0;">上传好朋友的头像照片，实时挂到 3D 圣诞树上并自动保存（纯本地处理）</p>
+          <h2 class="modal-title">✨ 回忆相册 · 好友照片</h2>
+          <p id="album-desc" class="modal-desc" style="font-size:12px;color:rgba(203,213,225,0.8);margin:4px 0 0 0;">上传好朋友的头像照片，实时挂到 3D 圣诞树上并自动保存（纯本地处理）</p>
         </div>
         <button id="close-album" type="button" class="modal-close" aria-label="关闭">✕</button>
       </div>
@@ -1341,6 +1495,14 @@
 
       <div id="album-grid" class="album-grid custom-scroll"></div>
 
+      <div class="share-row inline" style="margin-bottom:10px;">
+        <div class="share-text">
+          <strong>💌 进场和谢幕的文字</strong>
+          <span id="card-text-summary" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        </div>
+        <button id="btn-edit-card" type="button" class="glass-btn pill-btn">编辑</button>
+      </div>
+
       <div class="share-row">
         <div class="share-text">
           <strong>📦 发给朋友看</strong>
@@ -1357,6 +1519,20 @@
         <button id="btn-album-done" type="button" class="gold-cta">完成并返回圣诞树</button>
       </div>
     </div>
+  </div>
+
+  <!-- Text editor: a photo's name & note, or the greeting on the cover and finale -->
+  <div id="modal-text" class="modal-backdrop hidden" style="z-index:45;">
+    <form id="text-form" class="glass-panel modal-card narrow" autocomplete="off">
+      <div class="modal-header">
+        <h2 id="text-form-title" class="modal-title"></h2>
+        <button id="close-text" type="button" class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <div id="text-form-fields" class="text-form"></div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button type="submit" class="gold-cta" style="padding:9px 22px;">保存</button>
+      </div>
+    </form>
   </div>
 
   <!-- Settings Modal -->
@@ -1388,7 +1564,7 @@
 
         <div>
           <div class="flex justify-between" style="font-size:12px;margin-bottom:6px;">
-            <span style="color:rgba(253,230,138,0.82);">相框挂件大小</span>
+            <span style="color:rgba(253,230,138,0.82);">相框大小</span>
             <span id="val-frame-size" class="font-mono" style="color:var(--gold-100);">1.00x</span>
           </div>
           <input id="range-frame-size" type="range" min="0.7" max="1.5" step="0.05" value="1.0" class="w-full" />
@@ -1402,9 +1578,25 @@
           <input id="range-bloom" type="range" min="0" max="1.0" step="0.05" value="0.55" class="w-full" />
         </div>
 
+        <div>
+          <label style="font-size:12px;color:rgba(253,230,138,0.82);">照片放在哪里</label>
+          <div class="theme-grid" style="grid-template-columns:repeat(2,1fr);">
+            <button type="button" data-photos="gift" class="photos-opt theme-opt-like glass-btn active">🎁 树下礼物盒</button>
+            <button type="button" data-photos="hang" class="photos-opt theme-opt-like glass-btn">🎄 挂在树上</button>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:12px;color:rgba(253,230,138,0.82);">进场与谢幕</label>
+          <div class="theme-grid" style="grid-template-columns:repeat(2,1fr);">
+            <button id="btn-replay-intro" type="button" class="theme-opt-like glass-btn">❄ 重看进场</button>
+            <button id="btn-settings-outro" type="button" class="theme-opt-like glass-btn">⭐ 看谢幕</button>
+          </div>
+        </div>
+
         <div class="flex items-center justify-between">
-          <span style="font-size:12px;color:rgba(253,230,138,0.82);">显示红绿礼盒与圣诞球挂件</span>
-          <button id="toggle-ornaments" type="button" class="toggle-switch" aria-label="切换礼盒挂件">
+          <span style="font-size:12px;color:rgba(253,230,138,0.82);">显示圣诞球与装饰礼盒</span>
+          <button id="toggle-ornaments" type="button" class="toggle-switch" aria-label="切换圣诞球与装饰礼盒">
             <span class="toggle-knob"></span>
           </button>
         </div>
@@ -1424,9 +1616,9 @@
 
         <div class="guide-box">
           <div style="font-weight:600;color:var(--gold-200);margin-bottom:4px;">快捷操作与手势指南</div>
-          <div>• 拖拽旋转视角，滚轮缩放远近，点击任意相框放大，点击树身放出一道光波</div>
-          <div class="touch-hint" hidden>• 触屏：单指旋转 · 双指捏合缩放 · 轻点树身放光波 · 轻点相框放大</div>
-          <div>• <kbd>Space</kbd> 散开/聚拢 · <kbd>←/→</kbd> 切相框 · <kbd>H</kbd> 隐藏界面 · <kbd>M</kbd> 音乐</div>
+          <div>• 拖拽旋转视角，滚轮缩放远近，点击礼物盒（或相框）看照片，点击树身放出一道光波</div>
+          <div class="touch-hint" hidden>• 触屏：单指旋转 · 双指捏合缩放 · 轻点树身放光波 · 轻点礼物盒看照片</div>
+          <div>• <kbd>Space</kbd> 散开/聚拢 · <kbd>←/→</kbd> 换一份 · <kbd>F</kbd> 翻面 · <kbd>H</kbd> 隐藏界面 · <kbd>M</kbd> 音乐</div>
           <div>• 摄像头手势：✊握拳聚拢 · 🖐张手散开 · 👌捏合放大 · 👋左右挥手切图</div>
         </div>
       </div>
@@ -1451,6 +1643,15 @@
     // =========================================================================
     // 1. State, Themes & Persistence
     // =========================================================================
+    const NOTE_MAX = 60;
+    const noteText = (v) => (typeof v === 'string' ? v.trim().slice(0, NOTE_MAX) : '');
+    // 封面和谢幕上的文字：给谁、祝福语、署名
+    const DEFAULT_WISH = '愿你被这个冬天温柔以待';
+    const cleanCard = (c) => {
+      const s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+      c = c && typeof c === 'object' ? c : {};
+      return { to: s(c.to, 12), wish: s(c.wish, NOTE_MAX), from: s(c.from, 12) };
+    };
     // 分享版：导出时把照片和主题写进 #bundled-friends。只接受图片 data URL，名字截短。
     const BUNDLE = (() => {
       try {
@@ -1460,11 +1661,11 @@
         const avatars = b.avatars
           .filter((a) => a && (Number.isInteger(a.def) || (typeof a.url === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(a.url))))
           .map((a, i) => Number.isInteger(a.def)
-            ? { id: 'def-' + a.def, name: String(a.name || '好友').slice(0, 14), def: a.def }
-            : { id: 'share-' + i, name: String(a.name || '好友').slice(0, 14), url: a.url });
+            ? { id: 'def-' + a.def, name: String(a.name || '好友').slice(0, 14), def: a.def, msg: noteText(a.msg) }
+            : { id: 'share-' + i, name: String(a.name || '好友').slice(0, 14), url: a.url, msg: noteText(a.msg) });
         if (!avatars.length) return null;
         const id = String(b.id || '').replace(/[^\w-]/g, '').slice(0, 24) || 'shared';
-        return { id, theme: typeof b.theme === 'string' ? b.theme : null, avatars };
+        return { id, theme: typeof b.theme === 'string' ? b.theme : null, photos: b.photos === 'hang' || b.photos === 'gift' ? b.photos : null, card: cleanCard(b.card), avatars };
       } catch (e) { return null; }
     })();
     // 分享版用独立的存储空间：朋友自己做过的树不会盖住分享来的照片
@@ -1472,6 +1673,13 @@
     const STORAGE_KEY_AVATARS = 'xmas_tree_avatars_v3' + STORAGE_SCOPE;
     const STORAGE_KEY_THEME = 'xmas_tree_theme_v1' + STORAGE_SCOPE;
     const STORAGE_KEY_QUALITY = 'xmas_tree_quality_v1';
+    const STORAGE_KEY_CARD = 'xmas_tree_card_v1' + STORAGE_SCOPE;
+    const STORAGE_KEY_SEEN = 'xmas_tree_seen_v1' + STORAGE_SCOPE;        // the full opening has been watched here
+    const STORAGE_KEY_UNLOCK = 'xmas_tree_unwrapped_v1' + STORAGE_SCOPE; // every box was opened once (share copies)
+    const STORAGE_KEY_MUTE = 'xmas_tree_mute_v1';
+    const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    const STORAGE_KEY_PHOTOS = 'xmas_tree_photos_v1' + STORAGE_SCOPE;
     const state = {
       mode: 'tree', // 'tree' | 'scatter' | 'focus'
       focusIndex: 0,
@@ -1481,10 +1689,18 @@
       speedLabels: ['1x', '2x', '0.5x', '0x'],
       theme: 'friendship',
       snowSpeed: 1.0,
+      snowFall: 0,          // accumulated fall / wind offset, so changing the speed never makes the snow jump
+      snowDrift: 0,
+      photoStyle: 'gift',   // 'gift' = inside the boxes under the tree | 'hang' = polaroids on the branches
+      faceGift: false,
+      hinted: false,
+      flipHinted: false,
+      card: { to: '', wish: '', from: '' },
+      opened: new Set(),    // photos unwrapped since the last opening
       frameScale: 1.0,
       bloomStrength: 0.55,
       showOrnaments: true,
-      scatterProgress: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1,
+      scatterProgress: 0,
       targetScatter: 0,
       focusDim: 0,
       rotY: 0,
@@ -1501,7 +1717,7 @@
       wave: -1,
       waveOn: false,
       starInt: 0,
-      introDone: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      introDone: false,
       isDragging: false,
       dragMoved: false,
       lastX: 0,
@@ -1515,6 +1731,7 @@
         label: '友情 · 星光挚友',
         eyebrow: 'FRIENDSHIP · STARLIGHT TREE',
         subtitle: '把好朋友的笑脸挂满星光圣诞树',
+        giftSubtitle: '把好朋友的笑脸装进树下的礼物盒',
         titleClass: '',
         motif: 'star',
         coreColors: [0xfff5d4, 0xfcd34d, 0xf59e0b, 0x93c5fd, 0xffe49e, 0xfde68a, 0xbfdbfe],
@@ -1619,31 +1836,33 @@
         inner: '#0b3a30', mid: '#24876b', tip: '#cdf3e1', frost: '#fff4d8',
         lights: ['#ffd98a', '#fff0c8', '#ffb347', '#a8ccff'],
         baubles: ['#d9a441', '#b81f34', '#efe0bd'], gifts: ['#8e1b2a', '#0f4a3c', '#d9a441', '#efe0bd'],
-        star: '#ffd36b', glow: '#ffc96e', accent: '#e0b55a', snow: '#eef4ff',
+        star: '#ffd36b', glow: '#ffc96e', accent: '#e0b55a', snow: '#eef4ff', snowShade: '#b9c8ee',
         sky: ['#02030a', '#081029', '#191539'], neb: '#2a2f6e'
       },
       love: {
         inner: '#3d0b24', mid: '#a12a5c', tip: '#ffd0e2', frost: '#fff0f6',
         lights: ['#ff8fb5', '#ffe1ec', '#ff5d8f', '#ffd49a'],
         baubles: ['#e0567f', '#f4c6d4', '#c99a46'], gifts: ['#a3164a', '#f4c6d4', '#c99a46', '#5a0f2e'],
-        star: '#ffc2d9', glow: '#ff7aa6', accent: '#e0789c', snow: '#ffe8f1',
+        star: '#ffc2d9', glow: '#ff7aa6', accent: '#e0789c', snow: '#ffe8f1', snowShade: '#e6bfd8',
         sky: ['#060208', '#1d0719', '#35102b'], neb: '#5c1a4a'
       },
       family: {
         inner: '#1f2f12', mid: '#5e7c2e', tip: '#ffe0ae', frost: '#fff3e0',
         lights: ['#ffb35c', '#ffe2b8', '#ff8a3d', '#ffd27a'],
         baubles: ['#d0822e', '#9c2a1c', '#f2dcb4'], gifts: ['#9c2a1c', '#d0822e', '#f2dcb4', '#4a2a12'],
-        star: '#ffc070', glow: '#ff9a4a', accent: '#d9893e', snow: '#fff6ea',
+        star: '#ffc070', glow: '#ff9a4a', accent: '#d9893e', snow: '#fff6ea', snowShade: '#dcc0a4',
         sky: ['#060302', '#180d06', '#2a170b'], neb: '#4a2a12'
       },
       classic: {
         inner: '#06301e', mid: '#18934f', tip: '#c6f7d9', frost: '#f3fff6',
         lights: ['#ff4a4a', '#ffd84a', '#4fb0ff', '#fff3d0', '#4fdc7f'],
         baubles: ['#c8102e', '#d4a24c', '#0f6b3e'], gifts: ['#c8102e', '#0f6b3e', '#d4a24c', '#f3efe4'],
-        star: '#ffe066', glow: '#7fe0a8', accent: '#c9a94a', snow: '#effff4',
+        star: '#ffe066', glow: '#7fe0a8', accent: '#c9a94a', snow: '#effff4', snowShade: '#b9d6dc',
         sky: ['#010607', '#05171a', '#0b2524'], neb: '#0f3b36'
       }
     };
+
+    const subtitleOf = (th) => (state.photoStyle === 'gift' && th.giftSubtitle) || th.subtitle;
 
     let toastTimer = null;
     function showToast(msg, duration = 2600) {
@@ -1658,18 +1877,18 @@
     // 2. Charming Built-in Friend Avatars & Compressed Persistence
     // =========================================================================
     const DEFAULT_FRIEND_SPECS = [
-      { name: '圣诞小熊', bg1: '#f59e0b', bg2: '#7c2d12', kind: 'bear', hat: true },
-      { name: '甜心喵喵', bg1: '#ec4899', bg2: '#500724', kind: 'cat', hat: true },
-      { name: '暖冬小柴', bg1: '#fb923c', bg2: '#431407', kind: 'dog', hat: false },
-      { name: '星光兔兔', bg1: '#8b5cf6', bg2: '#2e1065', kind: 'bunny', hat: true },
-      { name: '开心企鹅', bg1: '#0ea5e9', bg2: '#082f49', kind: 'penguin', hat: true },
-      { name: '麋鹿阿瓜', bg1: '#d97706', bg2: '#451a03', kind: 'deer', hat: false },
-      { name: '软萌熊猫', bg1: '#10b981', bg2: '#064e3b', kind: 'panda', hat: true },
-      { name: '雪人波波', bg1: '#38bdf8', bg2: '#172554', kind: 'snowman', hat: true },
-      { name: '酷酷狐狸', bg1: '#f97316', bg2: '#431407', kind: 'fox', hat: false },
-      { name: '小熊维尼', bg1: '#eab308', bg2: '#422006', kind: 'bear', hat: false },
-      { name: '粉粉小猪', bg1: '#f472b6', bg2: '#4a044e', kind: 'pig', hat: true },
-      { name: '圣诞老人', bg1: '#ef4444', bg2: '#450a0a', kind: 'santa', hat: true }
+      { name: '圣诞小熊', msg: '今年辛苦啦，抱一个！', bg1: '#f59e0b', bg2: '#7c2d12', kind: 'bear', hat: true },
+      { name: '甜心喵喵', msg: '愿你每天都有人惦记', bg1: '#ec4899', bg2: '#500724', kind: 'cat', hat: true },
+      { name: '暖冬小柴', msg: '天冷了，记得好好吃饭', bg1: '#fb923c', bg2: '#431407', kind: 'dog', hat: false },
+      { name: '星光兔兔', msg: '你笑起来，比灯还亮', bg1: '#8b5cf6', bg2: '#2e1065', kind: 'bunny', hat: true },
+      { name: '开心企鹅', msg: '路再滑，也一起慢慢走', bg1: '#0ea5e9', bg2: '#082f49', kind: 'penguin', hat: true },
+      { name: '麋鹿阿瓜', msg: '迷路了就来找我', bg1: '#d97706', bg2: '#451a03', kind: 'deer', hat: false },
+      { name: '软萌熊猫', msg: '累了就躺会儿，不急', bg1: '#10b981', bg2: '#064e3b', kind: 'panda', hat: true },
+      { name: '雪人波波', msg: '冬天再长，也有你在', bg1: '#38bdf8', bg2: '#172554', kind: 'snowman', hat: true },
+      { name: '酷酷狐狸', msg: '明年也要这么酷', bg1: '#f97316', bg2: '#431407', kind: 'fox', hat: false },
+      { name: '小熊维尼', msg: '想你的时候，天就暖了', bg1: '#eab308', bg2: '#422006', kind: 'bear', hat: false },
+      { name: '粉粉小猪', msg: '吃好睡好，万事都好', bg1: '#f472b6', bg2: '#4a044e', kind: 'pig', hat: true },
+      { name: '圣诞老人', msg: '愿望清单，我收到啦', bg1: '#ef4444', bg2: '#450a0a', kind: 'santa', hat: true }
     ];
 
     function generateDefaultAvatarDataURL(spec) {
@@ -1815,16 +2034,16 @@
     // 内置头像是代码画出来的，存储和导出时只记编号，省下约 70 KB / 张
     function packAvatar(a) {
       const m = /^def-(\d+)$/.exec(a.id || '');
-      if (m && DEFAULT_FRIEND_SPECS[+m[1]]) return { id: a.id, name: a.name, def: +m[1] };
-      return { id: a.id, name: a.name, url: a.url };
+      if (m && DEFAULT_FRIEND_SPECS[+m[1]]) return { id: a.id, name: a.name, def: +m[1], msg: a.msg || '' };
+      return { id: a.id, name: a.name, url: a.url, msg: a.msg || '' };
     }
     function unpackAvatar(a) {
       if (!a) return null;
       if (Number.isInteger(a.def) && DEFAULT_FRIEND_SPECS[a.def]) {
         const spec = DEFAULT_FRIEND_SPECS[a.def];
-        return { id: 'def-' + a.def, name: a.name || spec.name, url: generateDefaultAvatarDataURL(spec) };
+        return { id: 'def-' + a.def, name: a.name || spec.name, url: generateDefaultAvatarDataURL(spec), msg: typeof a.msg === 'string' ? noteText(a.msg) : spec.msg };
       }
-      return typeof a.url === 'string' ? a : null;
+      return typeof a.url === 'string' ? { ...a, msg: noteText(a.msg) } : null;
     }
 
     function defaultAvatars() {
@@ -1832,6 +2051,7 @@
       return DEFAULT_FRIEND_SPECS.map((s, idx) => ({
         id: 'def-' + idx,
         name: s.name,
+        msg: s.msg,
         url: generateDefaultAvatarDataURL(s)
       }));
     }
@@ -1907,9 +2127,9 @@
     const UA = navigator.userAgent;
     const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
     const TIERS_Q = {
-      high: { label: '高', pr: 2,    body: 15000, snow: 1500, stars: 1800, bloom: true,  oct: 5, bokeh: true },
-      mid:  { label: '中', pr: 1.5,  body: 9000,  snow: 900,  stars: 1200, bloom: true,  oct: 3, bokeh: true },
-      low:  { label: '低', pr: 1.15, body: 5000,  snow: 500,  stars: 800,  bloom: false, oct: 2, bokeh: false }
+      high: { label: '高', pr: 2,    body: 15000, snow: 1100, flakes: 300, near: 22, stars: 1800, bloom: true,  oct: 5, bokeh: true },
+      mid:  { label: '中', pr: 1.5,  body: 9000,  snow: 700, flakes: 190, near: 14, stars: 1200, bloom: true,  oct: 3, bokeh: true },
+      low:  { label: '低', pr: 1.15, body: 5000,  snow: 400, flakes: 110, near: 8, stars: 800,  bloom: false, oct: 2, bokeh: false }
     };
     const TIER_ORDER = ['low', 'mid', 'high'];
     let softwareGL = false;
@@ -2201,11 +2421,12 @@
       vertexColors: true,
       uniforms: {
         uTime: { value: 0 }, uScatter: { value: 1 }, uScale: { value: 1 }, uDim: { value: 1 }, uWave: { value: -1 },
-        uBodyK: { value: 1 }, uGlow: { value: 0 }, uMaxPt: { value: MAX_POINT_SIZE }
+        uBodyK: { value: 1 }, uGlow: { value: 0 }, uMaxPt: { value: MAX_POINT_SIZE },
+        uGrow: { value: 1 }, uLight: { value: 1 }, uSnowR: { value: 12 }, uOff: { value: -0.1 }   // opening: grow / light up / snow spread; finale: lights out
       },
       vertexShader: `
         attribute vec3 aGal; attribute float aSize, aBright, aPhase, aDelay, aH, aKind, aSpark;
-        uniform float uTime, uScatter, uScale, uDim, uWave, uBodyK, uMaxPt;
+        uniform float uTime, uScatter, uScale, uDim, uWave, uBodyK, uMaxPt, uGrow, uLight, uSnowR, uOff;
         varying vec3 vColor; varying float vGlint, vKind;
         vec3 rotY(vec3 p, float a){ float c=cos(a), s=sin(a); return vec3(c*p.x+s*p.z, p.y, -s*p.x+c*p.z); }
         void main(){
@@ -2216,7 +2437,11 @@
           g = vec3(g.x, g.y*0.93 - g.z*0.36, g.y*0.36 + g.z*0.93) + vec3(0., 0.6, 0.);
           float p = ground ? 0. : clamp(uScatter * 1.4 - aDelay * 0.4, 0., 1.);
           float e = p*p*(3.-2.*p);
-          vec3 pos = mix(position, g, e);
+          float rr = length(position.xz);
+          float gk = ground ? smoothstep(rr, rr + 1.4, uSnowR)
+            : aKind < 0.5 ? smoothstep(aH * .84, aH * .84 + .16, uGrow) : smoothstep(aH * .9, aH * .9 + .1, uLight);
+          vec3 home = ground ? position : vec3(position.x * mix(.12, 1., gk), position.y - (1. - gk) * 1.1, position.z * mix(.12, 1., gk));
+          vec3 pos = mix(home, g, e);
           pos = rotY(pos, sin(e * 3.14159) * (1.8 + aH * 1.2));
           pos += vec3(sin(uTime*1.1+aPhase), cos(uTime*0.9+aPhase*1.3), sin(uTime*0.8+aPhase*0.7)) * (0.012 + e*0.05);
 
@@ -2232,6 +2457,10 @@
             sizeK = 1. + chase * 0.5;
           }
           bright *= 1. + wave * 3.0;
+          float lit = ground ? 1. : 1. - smoothstep(aH, aH + .09, uOff);
+          bright *= gk * (1. + 5. * gk * (1. - gk)) * mix(aKind < 0.5 ? .2 : .02, 1., lit);
+          glint *= gk * lit;
+          sizeK *= gk;
           vColor = color * bright * (aKind < 0.5 ? 0.95 : 0.85) + vec3(1., .95, .85) * glint * 1.3;
           vColor *= uDim;
           vGlint = glint; vKind = aKind;
@@ -2279,8 +2508,37 @@
     });
     const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), floorMat);
     floorGlow.rotation.x = -Math.PI / 2;
-    floorGlow.position.y = GROUND_Y + 0.01;
+    floorGlow.position.y = GROUND_Y + 0.12;
     treeRoot.add(floorGlow);
+
+    // Snow blanket: a softly lit mound the presents sit in, fading out at the edge
+    const snowHeight = (x, z) => {
+      const r = Math.hypot(x, z);
+      return 0.1 + Math.exp(-r * r / 6) * 0.2
+        + (Math.sin(x * 1.3 + 0.7) * Math.cos(z * 1.1 - 0.4) * 0.07 + Math.sin(x * 2.9 - z * 2.3) * 0.03) * Math.min(1, r);
+    };
+    const snowGroundMat = new THREE.MeshStandardMaterial({
+      vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, metalness: 0, envMapIntensity: 0.16
+    });
+    let snowGround;
+    {
+      const geo = new THREE.RingGeometry(0.02, 9.5, 80, 26);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position, col = new Float32Array(pos.count * 4);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z);
+        const fade = Math.pow(1 - THREE.MathUtils.smoothstep(r, 2.6, 9.4), 1.5);
+        pos.setY(i, snowHeight(x, z));
+        const shade = 0.62 + 0.38 * THREE.MathUtils.smoothstep(r, 0.5, 3.4);   // darker in the tree's shadow
+        col.set([shade, shade, shade, fade * 0.92], i * 4);
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+      geo.computeVertexNormals();
+      snowGround = new THREE.Mesh(geo, snowGroundMat);
+      snowGround.position.y = GROUND_Y - 0.06;
+      snowGround.renderOrder = -2;
+      treeRoot.add(snowGround);
+    }
 
     const starGroup = new THREE.Group();
     function createStarShape(outerR, innerR) {
@@ -2351,7 +2609,36 @@
       ornamentItems.push({ mesh: g, basePos, scatterPos: new THREE.Vector3(Math.cos(sa) * sr, gauss() * 1.2 + 0.6, Math.sin(sa) * sr), phase: rand() * 6.28 });
       ornamentsGroup.add(g);
     }
-    const giftMats = [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05, envMapIntensity: 0.25 }));
+    function createWrapTexture(kind) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = g.strokeStyle = '#ffffff';
+      if (kind === 0) {                                   // diagonal stripes
+        g.lineWidth = 9;
+        for (let x = -128; x < 256; x += 32) { g.beginPath(); g.moveTo(x, 132); g.lineTo(x + 136, -4); g.stroke(); }
+      } else if (kind === 1) {                            // dots
+        for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { g.beginPath(); g.arc(x * 32 + (y % 2) * 16, y * 32, 6, 0, 6.3); g.fill(); }
+      } else if (kind === 2) {                            // little snowflakes
+        g.lineWidth = 3; g.lineCap = 'round';
+        [[32, 32], [96, 32], [64, 80], [0, 80], [128, 80], [32, 128], [96, 128], [32, 0], [96, 0]].forEach(([x, y]) => {
+          for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.sin(a) * 12, y - Math.cos(a) * 12); g.lineTo(x + Math.sin(a) * 12, y + Math.cos(a) * 12); g.stroke(); }
+        });
+      } else {                                            // checks
+        g.globalAlpha = 0.5;
+        for (let x = 0; x < 128; x += 32) { g.fillRect(x, 0, 16, 128); g.fillRect(0, x, 128, 16); }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    }
+    const giftMats = [0, 1, 2, 3].map((k) => new THREE.MeshStandardMaterial({
+      map: createWrapTexture(k), side: THREE.DoubleSide, roughness: 0.62, metalness: 0.05, envMapIntensity: 0.25
+    }));
+    const decorGifts = new THREE.Group();   // plain presents, shown only while the photos hang on the tree
+    ornamentsGroup.add(decorGifts);
     const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xf1d28a, metalness: 0.8, roughness: 0.25, emissive: 0x6b4a10, emissiveIntensity: 0.25 });
     [[1.5, 0.3, 0.75], [2.25, 1.35, 0.55], [1.55, 2.6, 0.9], [2.4, 3.6, 0.5], [1.75, 4.5, 0.7], [2.5, 5.4, 0.45], [1.25, 5.95, 0.6]].forEach(([r, a, s], k) => {
       const g = new THREE.Group();
@@ -2363,7 +2650,7 @@
       g.add(bow);
       g.position.set(Math.cos(a) * r, GROUND_Y + s * 0.4, Math.sin(a) * r);
       g.rotation.y = a * 1.7;
-      ornamentsGroup.add(g);
+      decorGifts.add(g);
     });
 
     // =========================================================================
@@ -2415,13 +2702,215 @@
       return c;
     }
 
+    // ---- Present boxes that hold the photos: open-top body + hinged lid with a bow + name tag ----
+    function mergeGeos(list) {
+      const pos = [], nor = [], uv = [];
+      list.forEach((g0) => {
+        const g = g0.index ? g0.toNonIndexed() : g0;
+        pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array);
+      });
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      return out;
+    }
+    const slab = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+    // unit boxes: base at y = 0, front faces +z; the lid's origin is its hinge at the back edge
+    const boxBodyGeo = (() => {
+      const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+      const idx = Array.from(g.index.array);
+      idx.splice(12, 6);                                  // no top face: the photo comes out here
+      g.setIndex(idx);
+      return g;
+    })();
+    const boxRibbonGeo = mergeGeos([
+      slab(0.16, 1, 0.02, 0, 0.5, 0.505), slab(0.16, 1, 0.02, 0, 0.5, -0.505),
+      slab(0.02, 1, 0.16, 0.505, 0.5, 0), slab(0.02, 1, 0.16, -0.505, 0.5, 0)
+    ]);
+    const LID_Z = 0.54;
+    const boxLidGeo = slab(1.08, 0.2, 1.08, 0, 0.1, LID_Z);
+    const boxBowGeo = (() => {
+      const loop = (dir) => new THREE.TorusGeometry(0.13, 0.036, 8, 22).scale(1.35, 0.95, 2).rotateZ(dir * 0.42).translate(dir * 0.17, 0.33, LID_Z);
+      const tail = (dir) => new THREE.BoxGeometry(0.28, 0.02, 0.1).rotateZ(-dir * 0.16).rotateY(dir * 0.5).translate(dir * 0.17, 0.235, LID_Z + 0.16);
+      return mergeGeos([
+        slab(0.17, 0.215, 1.095, 0, 0.1, LID_Z), slab(1.095, 0.215, 0.17, 0, 0.1, LID_Z),
+        loop(1), loop(-1), tail(1), tail(-1), new THREE.SphereGeometry(0.065, 12, 8).translate(0, 0.3, LID_Z)
+      ]);
+    })();
+    const boxHitGeo = slab(1.3, 1.75, 1.3, 0, 0.75, 0);    // invisible, roomier target for fingers
+    const tagGeo = new THREE.PlaneGeometry(0.78, 0.36);
+    const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+
+    function drawTagCanvas(name, accent) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 118;
+      const g = c.getContext('2d');
+      g.beginPath(); g.roundRect(3, 3, 250, 112, 20);
+      g.fillStyle = '#f6ecd8'; g.fill();
+      g.strokeStyle = accent; g.lineWidth = 5; g.stroke();
+      g.fillStyle = '#5b3d22'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let fs = 58;
+      g.font = 'bold ' + fs + 'px ' + CARD_HAND_FONT;
+      while (g.measureText(name).width > 222 && fs > 20) { fs -= 3; g.font = 'bold ' + fs + 'px ' + CARD_HAND_FONT; }
+      g.fillText(name, 128, 62);
+      return c;
+    }
+
+    // Spread n boxes evenly over the snow (sunflower layout), then hand them out by angle
+    // so that "next photo" is always the neighbouring box.
+    function giftSlots(n) {
+      const r0 = 1.75, r1 = 4.0, area = Math.PI * (r1 * r1 - r0 * r0);
+      const size = THREE.MathUtils.clamp(0.6 * Math.sqrt(area / n), 0.34, 0.92);
+      const slots = [];
+      for (let i = 0; i < n; i++) {
+        const r = Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * (i + 0.5) / n);
+        const a = (i * 2.39996 + 1.2) % (Math.PI * 2);
+        slots.push({ a, x: Math.cos(a) * r, z: Math.sin(a) * r, s: size * (0.84 + 0.16 * hash(i, 1)), tall: 0.68 + 0.26 * hash(i, 2), turn: (hash(i, 3) - 0.5) * 0.7 });
+      }
+      return slots.sort((p, q) => p.a - q.a);
+    }
+
+    function createGift(slot, idx, name, L) {
+      const { s, tall } = slot, h = s * tall, mat = giftMats[idx % 4];
+      const g = new THREE.Group();
+      const baseY = GROUND_Y - 0.1 + snowHeight(slot.x, slot.z);
+      g.position.set(slot.x, baseY, slot.z);
+      g.rotation.y = Math.PI / 2 - slot.a + slot.turn;     // front faces away from the trunk
+      const box = new THREE.Group();
+      box.scale.set(s, h, s);
+      box.add(new THREE.Mesh(boxBodyGeo, mat), new THREE.Mesh(boxRibbonGeo, ribbonMat));
+      const lid = new THREE.Group();
+      lid.position.set(0, 1, -LID_Z);
+      lid.add(new THREE.Mesh(boxLidGeo, mat), new THREE.Mesh(boxBowGeo, ribbonMat));
+      const hit = new THREE.Mesh(boxHitGeo, stringMat);
+      hit.visible = false;                                 // still ray-cast, never drawn
+      hit.userData.frameIndex = idx;
+      box.add(lid, hit);
+      g.add(box);
+      const tagTex = new THREE.CanvasTexture(drawTagCanvas(name, L.accent));
+      tagTex.colorSpace = THREE.SRGBColorSpace;
+      tagTex.anisotropy = 4;
+      const tag = new THREE.Mesh(tagGeo, new THREE.MeshBasicMaterial({ map: tagTex, transparent: true, alphaTest: 0.05, color: 0xd8d8d8 }));
+      tag.scale.setScalar(s);
+      tag.position.set(0, h * 0.46, s * 0.53);
+      tag.rotation.z = (hash(idx, 4) - 0.5) * 0.2;
+      g.add(tag);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: L.glow, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      glow.scale.set(s * 1.35, s * 2.4, 1);
+      glow.position.y = h * 1.75;
+      glow.visible = false;
+      g.add(glow);
+      giftsGroup.add(g);
+      return { group: g, box, lid, hit, tag, tagTex, glow, s, h, baseY, angle: slot.a, x: slot.x, z: slot.z, k: 0, burst: false, hop: -1, drop: 0 };
+    }
+    const giftsGroup = new THREE.Group();
+    treeRoot.add(giftsGroup);
+
+    // Gold dust that bursts out when a lid opens
+    const SPARKS = 110;
+    const sparkMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 9 }, uScale: { value: 1 }, uOrigin: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() } },
+      vertexShader: `attribute vec4 aSeed; uniform float uT, uScale; uniform vec3 uOrigin; varying float vA;
+        void main(){ float life = 0.9 + aSeed.w * 0.9; float t = min(uT, life);
+          float a = aSeed.x * 6.2832, sp = 0.35 + aSeed.y * 1.1;
+          vec3 p = uOrigin + vec3(cos(a)*sp, 0., sin(a)*sp) * (1. - exp(-t*2.)) * 0.8;
+          p.y += (2.1 + aSeed.z * 2.6) * (1. - exp(-t*1.8)) * 0.75 - 0.55 * t * t;
+          vA = (1. - smoothstep(life*0.45, life, uT)) * step(0.001, uT);
+          vec4 mv = modelViewMatrix * vec4(p, 1.);
+          gl_PointSize = (1.4 + aSeed.w * 2.4) * uScale * (60. / max(2., -mv.z)); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; varying float vA;
+        void main(){ vec2 u = gl_PointCoord - .5; float d = length(u);
+          float a = exp(-d*d*46.) + 0.6*(exp(-abs(u.x)*40.)*exp(-abs(u.y)*6.) + exp(-abs(u.y)*40.)*exp(-abs(u.x)*6.));
+          a *= vA * smoothstep(.5, .34, d); if (a < 0.004) discard; gl_FragColor = vec4(uColor * a * 1.7, 1.); }`
+    });
+    {
+      const g = new THREE.BufferGeometry(), seed = new Float32Array(SPARKS * 4).map(() => rand());
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+      g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+      const pts = new THREE.Points(g, sparkMat);
+      pts.frustumCulled = false;
+      treeRoot.add(pts);
+    }
+
+    // The back of a photo: its name and the note written for it. Painted only when the photo is opened.
+    const phrasesOf = (text) => text.match(/[^，。！？、；：,.!?;:…~～\n]*[，。！？、；：,.!?;:…~～”」』）)]+\s*|[^，。！？、；：,.!?;:…~～\n]+/g) || [];
+    function wrapNote(g, text, maxW) {                     // break at punctuation first, so words are not cut in half
+      const lines = [], wide = (t) => g.measureText(t).width;
+      text.split('\n').forEach((para) => {
+        let line = '';
+        phrasesOf(para).forEach((ph) => {
+          if (wide((line + ph).trim()) <= maxW) { line += ph; return; }
+          if (line) { lines.push(line.trim()); line = ''; }
+          if (wide(ph.trim()) <= maxW) { line = ph; return; }
+          const aim = Math.min(maxW, wide(ph) / Math.ceil(wide(ph) / maxW) * 1.12);   // a long phrase becomes even rows
+          (ph.match(/[A-Za-z0-9'’\-]+\s?|[\s\S]/g) || []).forEach((tok) => {
+            if (line && wide(line + tok) > aim && !/^[，。！？、；：）」』”…,.!?;:)]/.test(tok)) { lines.push(line.trim()); line = tok; }
+            else line += tok;
+          });
+        });
+        if (line.trim()) lines.push(line.trim());
+      });
+      return lines;
+    }
+    function drawCardBack(name, msg, accent, from) {
+      const W = 600, H = 720, c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, 36);
+      const paper = g.createLinearGradient(0, 0, 0, H);
+      paper.addColorStop(0, '#fbf6ec'); paper.addColorStop(1, '#ecdfc6');
+      g.fillStyle = paper; g.fill();
+      g.strokeStyle = accent; g.lineWidth = 6; g.stroke();
+      g.globalAlpha = 0.55; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(32, 32, W - 64, H - 64, 22); g.stroke();
+      g.globalAlpha = 1;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = accent; g.font = '34px ' + CARD_HAND_FONT;
+      g.fillText('✦  ' + name + '  ✦', W / 2, 98, W - 110);
+      g.fillStyle = '#4a3019';
+      let fs = 64, lines;
+      do { g.font = fs + 'px ' + CARD_HAND_FONT; lines = wrapNote(g, msg, W - 130); fs -= 3; } while (lines.length * (fs + 3) * 1.5 > 420 && fs > 22);
+      const lh = (fs + 3) * 1.5;
+      lines.forEach((t, i) => g.fillText(t, W / 2, 372 + (i - (lines.length - 1) / 2) * lh));
+      if (from) { g.textAlign = 'right'; g.font = '34px ' + CARD_HAND_FONT; g.fillText('—— ' + from, W - 66, H - 84, W - 140); }
+      return c;
+    }
+    function ensureCardBack(pf) {
+      if (pf.back || !pf.msg) return;
+      const tex = new THREE.CanvasTexture(drawCardBack(pf.name, pf.msg, (LOOKS[state.theme] || LOOKS.friendship).accent, state.card.from));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      pf.back = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05 }));
+      pf.back.rotation.y = Math.PI;
+      pf.back.position.z = -0.004;
+      pf.card.add(pf.back);
+    }
+    function dropCardBack(pf) {
+      if (!pf.back) return;
+      pf.card.remove(pf.back);
+      pf.back.material.map.dispose();
+      pf.back.material.dispose();
+      pf.back = null;
+    }
+
     function disposePhotoFrames() {
       photoFrames.forEach((pf) => {
+        dropCardBack(pf);
+        if (pf.gift) {
+          pf.gift.tagTex.dispose();
+          pf.gift.tag.material.dispose();
+          pf.gift.glow.material.dispose();
+        }
         pf.tex.dispose();
         pf.mat.dispose();
         pf.halo.material.dispose();
       });
       while (framesGroup.children.length > 0) framesGroup.remove(framesGroup.children[0]);
+      while (giftsGroup.children.length > 0) giftsGroup.remove(giftsGroup.children[0]);
       photoFrames = [];
     }
 
@@ -2429,21 +2918,26 @@
       disposePhotoFrames();
       const count = state.avatars.length;
       document.getElementById('avatar-count-badge').textContent = String(count);
-      if (count === 0) return;
+      const inBoxes = state.photoStyle === 'gift';
+      decorGifts.visible = !inBoxes || count === 0;
+      if (count === 0) { updateGiftProgress(); return; }
       const L = LOOKS[state.theme] || LOOKS.friendship;
+      const slots = inBoxes ? giftSlots(count) : null;
 
       state.avatars.forEach((avatar, idx) => {
         const name = avatar.name || ('好友相框 #' + (idx + 1));
         const tex = new THREE.CanvasTexture(drawCardCanvas(null, name, L.accent));
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
-        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.05 });
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.05 });
 
         const anchor = new THREE.Group();
         const swing = new THREE.Group();
         anchor.add(swing);
-        swing.add(new THREE.Line(stringGeo, stringMat));
-        swing.add(new THREE.Mesh(bowGeo, capMat));
+        if (!inBoxes) {
+          swing.add(new THREE.Line(stringGeo, stringMat));
+          swing.add(new THREE.Mesh(bowGeo, capMat));
+        }
         const card = new THREE.Mesh(cardGeo, mat);
         card.position.y = -1.02;
         card.userData.frameIndex = idx;
@@ -2466,7 +2960,7 @@
         anchor.position.copy(basePos);
         framesGroup.add(anchor);
 
-        const pf = { index: idx, name, group: anchor, swing, card, mat, halo, tex, img: null, basePos, scatterPos, floatPhase: rand() * Math.PI * 2, s: 1 };
+        const pf = { index: idx, name, group: anchor, swing, card, mat, halo, tex, img: null, basePos, scatterPos, floatPhase: rand() * Math.PI * 2, s: 1, msg: avatar.msg || '', id: avatar.id, back: null, flip: 0, flipTo: 0, pop: 1, gift: slots ? createGift(slots[idx], idx, name, L) : null };
         photoFrames.push(pf);
 
         const img = new Image();
@@ -2481,6 +2975,7 @@
 
       if (state.focusIndex >= photoFrames.length) state.focusIndex = 0;
       state.lastShownFocusIdx = -1;
+      updateGiftProgress();
     }
 
     function repaintPhotoFrames() {
@@ -2489,7 +2984,29 @@
         pf.tex.image = drawCardCanvas(pf.img, pf.name, L.accent);
         pf.tex.needsUpdate = true;
         pf.halo.material.color.set(L.glow);
+        if (pf.back) { dropCardBack(pf); ensureCardBack(pf); }
+        if (pf.gift) {
+          pf.gift.glow.material.color.set(L.glow);
+          pf.gift.tagTex.image = drawTagCanvas(pf.name, L.accent);
+          pf.gift.tagTex.needsUpdate = true;
+        }
       });
+    }
+
+    const PHOTO_STYLE_TEXT = {
+      gift: { close: '放回盒子', album: '上传好朋友的照片，每张照片会装进树下的一个礼物盒，并自动保存（纯本地处理）' },
+      hang: { close: '放回树上', album: '上传好朋友的照片，实时挂到 3D 圣诞树上并自动保存（纯本地处理）' }
+    };
+    function applyPhotoStyle(style, silent = false) {
+      state.photoStyle = style === 'hang' ? 'hang' : 'gift';
+      if (!silent) { try { localStorage.setItem(STORAGE_KEY_PHOTOS, state.photoStyle); } catch (e) {} }
+      const T = PHOTO_STYLE_TEXT[state.photoStyle];
+      document.getElementById('btn-close-focus').textContent = T.close;
+      document.getElementById('album-desc').textContent = T.album;
+      document.getElementById('hero-subtitle').textContent = subtitleOf(THEMES[state.theme] || THEMES.friendship);
+      document.querySelectorAll('.photos-opt').forEach((b) => b.classList.toggle('active', b.dataset.photos === state.photoStyle));
+      rebuildPhotoFrames();
+      updateFraming();
     }
 
     // =========================================================================
@@ -2560,6 +3077,101 @@
       return tex;
     }
 
+    // Four hand-drawn ice crystals in one 2 x 2 atlas
+    function createFlakeAtlas() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      const g = c.getContext('2d');
+      g.strokeStyle = g.fillStyle = '#ffffff';
+      g.lineCap = g.lineJoin = 'round';
+      const R = 104;
+      const arms = [
+        () => {                                           // fern-like dendrite
+          g.lineWidth = 11; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R);
+          [[0.36, 24], [0.6, 30], [0.82, 18]].forEach(([t, l]) => { for (const d of [-1, 1]) { g.moveTo(0, -R * t); g.lineTo(d * l, -R * t - l * 0.72); } });
+          g.stroke();
+        },
+        () => {                                           // star plate
+          g.lineWidth = 12; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.94);
+          for (const d of [-1, 1]) { g.moveTo(0, -R * 0.56); g.lineTo(d * 32, -R * 0.83); }
+          g.stroke();
+          g.lineWidth = 9; g.beginPath(); g.moveTo(0, -R * 0.36); g.lineTo(R * 0.36 * 0.866, -R * 0.18); g.stroke();
+        },
+        () => {                                           // arms with round tips
+          g.lineWidth = 11; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R * 0.84);
+          for (const d of [-1, 1]) { g.moveTo(0, -R * 0.44); g.lineTo(d * 25, -R * 0.65); }
+          g.stroke(); g.beginPath(); g.arc(0, -R * 0.9, 11, 0, 6.3); g.fill();
+        },
+        () => {                                           // broad petals
+          g.lineWidth = 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R);
+          g.moveTo(0, -R * 0.2); g.quadraticCurveTo(30, -R * 0.55, 0, -R * 0.86); g.quadraticCurveTo(-30, -R * 0.55, 0, -R * 0.2);
+          g.stroke();
+        }
+      ];
+      arms.forEach((arm, k) => {
+        g.save();
+        g.translate(128 + (k % 2) * 256, 128 + Math.floor(k / 2) * 256);
+        for (let i = 0; i < 6; i++) { arm(); g.rotate(Math.PI / 3); }
+        g.restore();
+      });
+      const t = new THREE.CanvasTexture(c);
+      t.anisotropy = 4;
+      return t;
+    }
+    const flakeAtlas = createFlakeAtlas();
+
+    // Real snowflakes: crystals that turn, tumble edge-on and ride the wind
+    function createFlakes({ count, box, size, speed, alpha, soft }) {
+      const p = new Float32Array(count * 3), seed = new Float32Array(count * 4), s = new Float32Array(count);
+      for (let k = 0; k < count; k++) {
+        p.set([rand() * box[0], rand() * box[1], (rand() - 0.5) * box[2] + box[3]], k * 3);
+        seed.set([rand(), rand(), speed[0] + rand() * (speed[1] - speed[0]), k % 4], k * 4);
+        s[k] = size[0] + Math.pow(rand(), 1.8) * (size[1] - size[0]);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+      g.setAttribute('aSize', new THREE.BufferAttribute(s, 1));
+      const m = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: {
+          uTime: { value: 0 }, uFall: { value: 0 }, uDrift: { value: 0 }, uScale: { value: 1 }, uMaxPt: { value: MAX_POINT_SIZE },
+          uBox: { value: new THREE.Vector3(box[0], box[1], box[4]) }, uMap: { value: flakeAtlas },
+          uColor: { value: new THREE.Color() }, uAlpha: { value: alpha }, uSoft: { value: soft }, uDim: { value: 1 }
+        },
+        vertexShader: `attribute vec4 aSeed; attribute float aSize;
+          uniform float uTime, uFall, uDrift, uScale, uMaxPt; uniform vec3 uBox;
+          varying float vA; varying vec2 vRot, vCell; varying float vTilt;
+          void main(){ vec3 p = position; float ph = aSeed.x * 6.2832;
+            float y = mod(p.y - uFall * aSeed.z, uBox.y);
+            float x = mod(p.x + uDrift * (0.6 + aSeed.y * 0.8), uBox.x);
+            p.y = y + uBox.z;
+            p.x = x - uBox.x * .5 + sin(uTime * (0.35 + aSeed.y * 0.4) + ph) * 0.7;
+            p.z += cos(uTime * 0.31 + ph * 1.7) * 0.4;
+            vA = (0.55 + 0.45 * smoothstep(-14., 4., p.z)) * smoothstep(0., uBox.y*0.07, y) * smoothstep(uBox.y, uBox.y*0.88, y) * smoothstep(0., 1.2, x) * smoothstep(uBox.x, uBox.x - 1.2, x);
+            float spin = ph + uTime * (aSeed.y - .5) * 1.5;
+            vRot = vec2(cos(spin), sin(spin));
+            vTilt = 1. / (0.42 + 0.58 * abs(cos(uTime * (0.25 + aSeed.x * 0.55) + ph * 3.)));
+            vCell = vec2(mod(aSeed.w, 2.), floor(aSeed.w * .5)) * .5;
+            vec4 mv = modelViewMatrix * vec4(p, 1.);
+            gl_PointSize = min(uMaxPt, aSize * uScale * (60. / max(1.5, -mv.z)));
+            gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform sampler2D uMap; uniform vec3 uColor; uniform float uAlpha, uSoft, uDim;
+          varying float vA, vTilt; varying vec2 vRot, vCell;
+          void main(){ vec2 u = gl_PointCoord - .5; float d = length(u);
+            u = vec2(u.x * vTilt, u.y);                                     // tumble: squeeze, then spin
+            u = vec2(vRot.x*u.x - vRot.y*u.y, vRot.y*u.x + vRot.x*u.y);
+            float inside = step(max(abs(u.x), abs(u.y)), .49);
+            float ice = texture2D(uMap, vCell + (u + .5) * .5, uSoft).a * inside;
+            float a = (ice + exp(-d*d*20.) * 0.16) * smoothstep(.5, .46, d) * vA * uAlpha;
+            if (a < 0.01) discard;
+            gl_FragColor = vec4(uColor * (0.6 + 0.4 * uDim), a); }`
+      });
+      const pts = new THREE.Points(g, m);
+      pts.frustumCulled = false;
+      return pts;
+    }
+
     function createDriftPoints({ count, box, size, speed, kind }) {
       const p = new Float32Array(count * 3), s = new Float32Array(count), ph = new Float32Array(count), sp = new Float32Array(count);
       for (let k = 0; k < count; k++) {
@@ -2577,17 +3189,17 @@
         ? 'float a = smoothstep(.5, .38, d) * (0.55 + 0.45*smoothstep(.3,.48,d)) * 0.022; vec3 tint = vec3(1.);'
         : kind === 'motif'
           ? 'vec4 tx = texture2D(uMap, vec2(gl_PointCoord.x, 1. - gl_PointCoord.y)); float a = tx.a * 1.1; vec3 tint = tx.rgb;'
-          : 'float a = exp(-d*d*22.) * 0.8; vec3 tint = vec3(1.);';
+          : 'float a = exp(-d*d*15.) * 0.5; vec3 tint = vec3(1.);';
       const m = new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         uniforms: {
           uTime: { value: 0 }, uScale: { value: 1 }, uColor: { value: new THREE.Color() }, uSpan: { value: box[1] },
-          uFloor: { value: box[4] }, uDim: { value: 1 }, uSpeedMul: { value: 1 }, uMaxPt: { value: MAX_POINT_SIZE },
+          uFloor: { value: box[4] }, uDim: { value: 1 }, uFall: { value: 0 }, uMaxPt: { value: MAX_POINT_SIZE },
           uMap: { value: null }
         },
-        vertexShader: `attribute float aSize, aPhase, aSpeed; uniform float uTime, uScale, uSpan, uFloor, uSpeedMul, uMaxPt; varying float vA;
+        vertexShader: `attribute float aSize, aPhase, aSpeed; uniform float uTime, uScale, uSpan, uFloor, uFall, uMaxPt; varying float vA;
           void main(){ vec3 p = position;
-            float y = mod(p.y + ${kind === 'motif' ? '1.' : '-1.'} * uTime * aSpeed * uSpeedMul, uSpan);
+            float y = mod(p.y + ${kind === 'motif' ? '1.' : '-1.'} * uFall * aSpeed, uSpan);
             p.y = y + uFloor;
             p.x += sin(uTime * 0.5 + aPhase) * ${kind === 'bokeh' ? '0.8' : '0.45'} + sin(uTime*0.13 + p.z*0.2)*0.3;
             p.z += cos(uTime * 0.4 + aPhase * 1.7) * 0.25;
@@ -2609,7 +3221,10 @@
     const snowPoints = createDriftPoints({ count: 1500, box: [34, 24, 30, -2, -9], size: [0.6, 2.4], speed: [0.5, 1.2], kind: 'snow' });
     const bokehPoints = createDriftPoints({ count: 20, box: [18, 14, 6, 11, -6], size: [14, 30], speed: [0.12, 0.3], kind: 'bokeh' });
     const themeAuraPoints = createDriftPoints({ count: 190, box: [11, 11, 11, 0, GROUND_Y], size: [3.2, 6.5], speed: [0.25, 0.6], kind: 'motif' });
-    scene.add(snowPoints, bokehPoints);
+    const flakePoints = createFlakes({ count: 460, box: [25, 17, 22, -4, -6.2], size: [3, 9.5], speed: [0.45, 0.95], alpha: 0.9, soft: 0 });
+    const nearFlakes = createFlakes({ count: 22, box: [15, 11, 5, 10.5, -5], size: [5.5, 9.5], speed: [0.6, 1.0], alpha: 0.4, soft: 2.2 });
+    nearFlakes.renderOrder = 5;
+    scene.add(snowPoints, flakePoints, nearFlakes, bokehPoints);
     treeRoot.add(themeAuraPoints);
 
     // Occasional shooting star (lives in camera space)
@@ -2624,6 +3239,328 @@
     meteor.visible = false;
     camera.add(meteor);
     const meteorState = { t: -1, next: 5, from: new THREE.Vector3(), dir: new THREE.Vector3() };
+
+    // =========================================================================
+    // 9b. Opening & Finale
+    //     cover  one snowflake and a line of text, waiting for a tap (which also unlocks sound)
+    //     intro  flake lands -> snow spreads -> tree grows -> lights climb -> star -> presents drop
+    //     outro  photos leave their boxes and circle the tree -> lights out -> photos stream into the star
+    //     end    the greeting; return = lights come back on
+    // =========================================================================
+    const stageLayer = document.getElementById('stage-layer');
+    const stage = { phase: 'cover', t: 0, rate: 1, landed: false, lit: false };
+    const V = { snow: 0, fall: 0, grow: 0, light: 0, star: 0, starBoost: 0, night: 0, off: -0.1 };   // what the loop reads
+    const INTRO_END = 6.5, OUTRO_END = 7.9, RETURN_END = 1.5;
+    const sstep = THREE.MathUtils.smoothstep;
+    const popIn = (t) => {                                   // 0 -> 1 with a small overshoot
+      t = THREE.MathUtils.clamp(t, 0, 1);
+      return t === 0 ? 0 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+    };
+
+    const openedCount = () => photoFrames.reduce((n, pf) => n + (state.opened.has(pf.id) ? 1 : 0), 0);
+    const allOpened = () => photoFrames.length > 0 && openedCount() === photoFrames.length;
+    // In a share copy the photos stay a surprise: no "burst open everything" until each box was unwrapped once
+    const scatterLocked = () => !!BUNDLE && state.photoStyle === 'gift' && photoFrames.length > 1 && !allOpened() && lsGet(STORAGE_KEY_UNLOCK) !== '1';
+    function updateGiftProgress() {
+      const n = openedCount(), done = allOpened();
+      const idle = state.photoStyle === 'gift' && state.mode === 'tree' && n > 0;
+      const bar = document.getElementById('gift-progress');
+      bar.textContent = `🎁 已拆 ${n} / ${photoFrames.length}`;
+      bar.classList.toggle('hidden', !idle || done);
+      document.getElementById('btn-finale-cta').classList.toggle('hidden', !idle || !done);
+    }
+
+    function syncCardText() {
+      const c = state.card;
+      document.getElementById('cover-title').textContent = c.to ? `给 ${c.to} 的圣诞礼物` : '给你的圣诞礼物';
+      document.getElementById('cover-from').textContent = c.from ? `—— ${c.from}` : '';
+      const wish = document.getElementById('finale-wish');
+      wish.textContent = '';
+      let longest = 8;
+      (c.wish || DEFAULT_WISH).split('\n').forEach((line, i) => {
+        if (i) wish.appendChild(document.createElement('br'));
+        phrasesOf(line).forEach((ph) => {
+          const span = document.createElement('span');
+          span.textContent = ph;
+          wish.appendChild(span);
+          longest = Math.max(longest, [...ph].reduce((n, ch) => n + (ch.charCodeAt(0) < 256 ? 0.55 : 1), 0));
+        });
+      });
+      wish.style.setProperty('--n', longest.toFixed(1));
+      document.getElementById('finale-sign').textContent = (c.from ? `${c.from} · ` : '') + `${new Date().getFullYear()} 圣诞`;
+      document.getElementById('card-text-summary').textContent = [c.to ? `给 ${c.to}` : '给你', c.wish || DEFAULT_WISH, c.from && `—— ${c.from}`].filter(Boolean).join(' · ');
+      document.getElementById('cover-sound').classList.toggle('hidden', lsGet(STORAGE_KEY_MUTE) === '1');
+    }
+
+    // The single snowflake of the cover
+    const heroMat = new THREE.MeshBasicMaterial({ map: flakeAtlas, transparent: true, depthWrite: false, depthTest: false });
+    const heroFlake = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heroMat);
+    {
+      const uv = heroFlake.geometry.attributes.uv;           // top-left cell of the atlas
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5, 0.5 + uv.getY(i) * 0.5);
+    }
+    const heroHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9db8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    heroFlake.renderOrder = heroHalo.renderOrder = 8;
+    scene.add(heroHalo, heroFlake);
+
+    // Photos dissolving into light that spirals up into the star
+    const STREAM = 1500;
+    const streamGeo = new THREE.BufferGeometry();
+    streamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STREAM * 3), 3));
+    streamGeo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(STREAM * 4).map(() => rand()), 4));
+    streamGeo.setAttribute('aStart', new THREE.BufferAttribute(new Float32Array(STREAM).fill(1e6), 1));
+    const streamMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, uScale: { value: 1 }, uStarY: { value: STAR_Y }, uColor: { value: new THREE.Color() }, uSpread: { value: 0.5 } },
+      vertexShader: `attribute vec4 aSeed; attribute float aStart; uniform float uT, uScale, uStarY, uSpread; varying float vA;
+        void main(){ float t = clamp((uT - aStart - aSeed.x * .4) / (1.05 + aSeed.y * .5), 0., 1.);
+          float e = t*t*(3.-2.*t);
+          vec3 p = position + (aSeed.yzw - .5) * uSpread * 2. * vec3(1., 1.2, 1.) * (1. + t);
+          float r = length(p.xz) * (1. - pow(e, 1.6)), a = atan(p.z, p.x) + e * (2.2 + aSeed.z * 1.2);
+          p = vec3(cos(a) * r, mix(p.y, uStarY, e) + sin(t * 3.1416) * .35 * (aSeed.w - .3), sin(a) * r);
+          vA = smoothstep(0., .06, t) * (1. - smoothstep(.93, 1., t));
+          vec4 mv = modelViewMatrix * vec4(p, 1.);
+          gl_PointSize = (1.3 + aSeed.w * 2.4) * uScale * (60. / max(2., -mv.z)); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; varying float vA;
+        void main(){ float d = length(gl_PointCoord - .5); float a = (exp(-d*d*40.) + exp(-d*d*10.) * .12) * vA * smoothstep(.5, .36, d);
+          if (a < .004) discard; gl_FragColor = vec4(uColor * a * 1.6, 1.); }`
+    });
+    const streamPoints = new THREE.Points(streamGeo, streamMat);
+    streamPoints.frustumCulled = false;
+    streamPoints.visible = false;
+    treeRoot.add(streamPoints);
+
+    function setPhase(p) {
+      stage.phase = p;
+      stage.t = 0;
+      stageLayer.dataset.phase = p;
+      document.body.classList.toggle('stage', !!p);
+      stageLayer.setAttribute('aria-label', p === 'cover' ? '点一下打开圣诞礼物' : p === 'end' ? '祝福' : '轻点跳过');
+      const T = TIERS_Q[quality.tier];                       // heavier snowfall for the finale
+      flakePoints.geometry.setDrawRange(0, p === 'outro' || p === 'end' ? Math.round(T.flakes * 1.5) : T.flakes);
+    }
+    function bootStage() {
+      if (REDUCED_MOTION) { finishIntro(); return; }
+      if (lsGet(STORAGE_KEY_SEEN) === '1') { playIntro(true); return; }   // seen before: two quick seconds
+      setPhase('cover');
+      stageLayer.focus({ preventScroll: true });
+    }
+    function playIntro(short) {
+      setPhase('intro');
+      stage.t = short ? 0.95 : 0;
+      stage.rate = short ? 2.7 : 1;
+      stage.landed = !!short;
+      stage.lit = false;
+      state.introDone = false;
+      state.starInt = 0;
+    }
+    function finishIntro() {
+      if (!stage.lit) igniteStar();
+      setPhase('');
+      state.introDone = true;
+      giftHop.next = 1.2;
+      lsSet(STORAGE_KEY_SEEN, '1');
+      updateGiftProgress();
+    }
+    function replayIntro() {
+      if (stage.phase && stage.phase !== 'end') return;
+      setMode('tree');
+      state.opened.clear();
+      state.scatterProgress = state.targetScatter = 0;
+      if (REDUCED_MOTION) { finishIntro(); return; }
+      playIntro(false);
+    }
+    function igniteStar() {
+      stage.lit = true;
+      state.starInt = 2.4;
+      fireLightWave();
+      sparkMat.uniforms.uOrigin.value.set(0, STAR_Y - 0.6, 0);
+      sparkMat.uniforms.uT.value = 0;
+    }
+    function stageTap() {
+      if (stage.phase === 'cover') {
+        if (lsGet(STORAGE_KEY_MUTE) !== '1' && !musicState.playing) startMusic();   // this tap is what lets the browser play sound
+        playIntro(false);
+      } else if ((stage.phase === 'intro' || stage.phase === 'outro') && performance.now() - stage.since > 600) {   // not the second half of a double tap
+        stage.t = stage.phase === 'intro' ? INTRO_END : OUTRO_END;
+      }
+    }
+
+    function startOutro() {
+      if (stage.phase) return;
+      setMode('tree');
+      state.targetRotX = 0.08;
+      state.targetZoom = 1;
+      const n = photoFrames.length, up = new THREE.Vector3();
+      const order = photoFrames.map((_, i) => i).sort((a, b) => hash(a, 7) - hash(b, 7));
+      const per = Math.min(90, Math.floor(STREAM / Math.max(1, n)));
+      const start = streamGeo.attributes.aStart, from = streamGeo.attributes.position;
+      start.array.fill(1e6);
+      const size = 0.85 * state.frameScale * Math.min(1, Math.sqrt(14 / Math.max(1, n)));
+      photoFrames.forEach((pf, i) => {
+        const G = pf.gift, o = {};
+        if (G && !pf.group.visible) { o.from = new THREE.Vector3(G.x, G.baseY + G.h * 0.5, G.z); o.s = G.s * 0.55; }
+        else { up.set(0, -1.02 * pf.s, 0).applyQuaternion(pf.group.quaternion); o.from = pf.group.position.clone().add(up); o.s = pf.s; }
+        o.a0 = Math.atan2(o.from.z, o.from.x);
+        o.y = -2.3 + 5.4 * ((i * 0.618 + 0.2) % 1);
+        o.delay = hash(i, 8) * 0.5;
+        o.gone = 4.5 + 1.5 * order.indexOf(i) / Math.max(1, n);
+        o.size = size;
+        pf.o = o;
+        orbitPoint(o, o.gone + 0.2, up);
+        for (let k = 0; k < per; k++) {
+          const j = i * per + k;
+          from.setXYZ(j, up.x, up.y, up.z);
+          start.setX(j, o.gone);
+        }
+      });
+      from.needsUpdate = start.needsUpdate = true;
+      streamMat.uniforms.uSpread.value = size * 0.5;
+      setPhase('outro');
+      if (REDUCED_MOTION) stage.t = OUTRO_END;
+    }
+    function orbitPoint(o, t, out) {
+      const turn = Math.PI * 2 * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, (t - 0.3) / 6.2))));   // one slow lap
+      const a = o.a0 - turn * 1.15, r = 4.25 - 0.28 * (o.y + 2.3);
+      return out.set(Math.cos(a) * r, o.y + Math.sin(t * 1.3 + o.a0) * 0.12, Math.sin(a) * r);
+    }
+    function leaveFinale() {
+      if (stage.phase !== 'end') return;
+      setPhase('return');
+    }
+
+    const _c = new THREE.Vector3(), _u = new THREE.Vector3();
+    function animateOutroPhoto(pf, elapsed) {
+      const t = stage.t + (stage.phase === 'end' ? OUTRO_END : 0), o = pf.o, G = pf.gift;
+      if (!o) { pf.group.visible = false; return; }
+      const open = sstep(t, o.delay, o.delay + 0.45) * (1 - sstep(t, 2.2, 3.0));
+      if (G) {
+        G.k = 0; G.hop = -1; G.burst = false; G.drop = 0;
+        G.group.position.y = G.baseY;
+        G.group.rotation.z = 0;
+        G.lid.rotation.x = -1.95 * open;
+        G.glow.visible = open > 0.01;
+        G.glow.material.opacity = open * 0.22 * Math.min(1, 4 / photoFrames.length);
+      }
+      const go = sstep(t, o.delay + (G ? 0.25 : 0), o.delay + 1.7), fade = sstep(t, o.gone, o.gone + 0.5);
+      pf.group.visible = fade < 0.99 && (!G || t > o.delay + 0.12);
+      if (!pf.group.visible) return;
+      orbitPoint(o, t, _c);
+      const flat = G ? Math.pow(go, 1.8) : go;               // out of the box first, then sideways
+      _c.set(THREE.MathUtils.lerp(o.from.x, _c.x, flat), THREE.MathUtils.lerp(o.from.y, _c.y, Math.pow(go, 0.75)), THREE.MathUtils.lerp(o.from.z, _c.z, flat));
+      const s = Math.max(0.001, THREE.MathUtils.lerp(o.s, o.size, go) * (1 - fade));
+      pf.s = s;
+      pf.group.scale.setScalar(s);
+      pf.group.quaternion.copy(camLocalQuat);
+      pf.group.position.copy(_c).add(_u.set(0, 1.02 * s, 0).applyQuaternion(camLocalQuat));
+      pf.swing.rotation.z = Math.sin(elapsed * 1.3 + pf.floatPhase) * 0.06;
+      pf.group.getWorldPosition(_c);
+      pf.mat.color.setScalar((0.4 + 0.48 * sstep(_c.z, -2.5, 2)) * (1 + fade * 5));   // flares up as it turns to light
+      pf.halo.material.opacity = 0.16 + fade * 0.5;
+      pf.card.renderOrder = 0;
+    }
+
+    function updateStage(dt) {
+      const P = stage.phase;
+      if (P) {
+        if (stage.t === 0 || P !== stage.prev) stage.since = performance.now();
+        stage.prev = P;
+        stage.t += dt * (P === 'intro' ? stage.rate : 1);
+      } else stage.prev = '';
+      const t = stage.t;
+
+      V.snow = V.fall = V.grow = V.light = V.star = 1;
+      V.starBoost = V.night = 0;
+      V.off = -0.1;
+      let giftT = 99;                                        // seconds since the first present may fall
+      if (P === 'cover' || P === 'intro') {
+        const it = P === 'cover' ? -1 : t;
+        V.snow = 1 - Math.pow(1 - sstep(it, 0.9, 2.5), 2);
+        V.fall = sstep(it, 1.1, 3.0);
+        V.grow = THREE.MathUtils.clamp((it - 1.5) / 2.2, 0, 1);
+        V.light = THREE.MathUtils.clamp((it - 2.6) / 1.75, 0, 1);
+        V.star = sstep(it, 4.3, 4.6);
+        giftT = it - 4.45;
+        if (P === 'intro' && !stage.landed && it > 0.9) {    // the flake touches down
+          stage.landed = true;
+          sparkMat.uniforms.uOrigin.value.set(0, GROUND_Y + 0.2, 0);
+          sparkMat.uniforms.uT.value = 0;
+        }
+        if (P === 'intro' && !stage.lit && it > 4.3) igniteStar();
+      } else if (P === 'outro' || P === 'end') {
+        const ot = P === 'end' ? OUTRO_END + t : t;
+        V.night = sstep(ot, 2.4, 5.2);
+        V.off = THREE.MathUtils.lerp(-0.1, 1.12, THREE.MathUtils.clamp((ot - 2.4) / 2.8, 0, 1));
+        V.starBoost = 0.75 * sstep(ot, 5.2, 7.4);
+      } else if (P === 'return') {
+        const k = sstep(t, 0, RETURN_END);
+        V.night = 1 - k;
+        V.off = THREE.MathUtils.lerp(1.12, -0.1, k);
+        V.starBoost = 0.75 * (1 - k);
+      }
+
+      // presents fall into the snow and bounce once; hanging photos pop out with the branches
+      const dropOf = (i) => {
+        const u = (giftT - hash(i, 9) * 1.15) / 0.5;
+        if (u <= 0) return -1;
+        if (u < 1) return 5.2 * (1 - u * u);
+        const b = (u - 1) / 0.7;
+        return b < 1 ? Math.sin(b * Math.PI) * 0.22 : 0;
+      };
+      photoFrames.forEach((pf, i) => {
+        if (pf.gift) {
+          const d = dropOf(i);
+          pf.gift.group.visible = d >= 0;
+          pf.gift.drop = Math.max(0, d);
+          pf.gift.tag.material.color.setScalar(0.69 * (1 - 0.7 * V.night));
+        } else if (P === 'return') pf.pop = popIn(t / RETURN_END * 1.6 - 0.6 * hash(i, 9));
+        else pf.pop = P === 'cover' || P === 'intro' ? popIn((V.grow * 2.2 + 1.5 - 1.9 - (pf.basePos.y - TREE_BOTTOM_Y) / TREE_HEIGHT * 1.5) / 0.4) : 1;
+      });
+      decorGifts.children.forEach((g, i) => {
+        if (g.userData.y === undefined) g.userData.y = g.position.y;
+        const d = dropOf(i + 50);
+        g.visible = d >= 0;
+        g.position.y = g.userData.y + Math.max(0, d);
+      });
+
+      const U = treeMat.uniforms;
+      U.uGrow.value = V.grow; U.uLight.value = V.light; U.uSnowR.value = V.snow * 10; U.uOff.value = V.off;
+      snowGround.visible = V.snow > 0.001;
+      snowGround.scale.set(Math.max(0.001, V.snow), 1, Math.max(0.001, V.snow));
+      scene.environmentIntensity = 1 - 0.82 * V.night;
+      keyLight.intensity = rimLight.intensity = 0.9 * (1 - 0.6 * V.night);
+      snowPoints.material.uniforms.uDim.value = V.fall;
+      flakePoints.material.uniforms.uAlpha.value = 0.9 * V.fall;
+      nearFlakes.material.uniforms.uAlpha.value = 0.4 * V.fall;
+      streamPoints.visible = P === 'outro' || (P === 'end' && t < 2);
+      streamMat.uniforms.uT.value = P === 'end' ? OUTRO_END + t : t;
+
+      // the cover's snowflake: floats, then falls and melts into the ground
+      const fallT = P === 'cover' ? 0 : P === 'intro' ? t / 0.9 : 2;
+      heroFlake.visible = heroHalo.visible = fallT < 1.25;
+      if (heroFlake.visible) {
+        const now = performance.now() / 1000, f = Math.min(1, fallT), e = f * f;
+        const z = 4 * (1 - e), viewH = 2 * (state.camDist - z) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const px = Math.min(150, window.innerHeight * 0.2), s = px / window.innerHeight * viewH * (1 - 0.6 * e);
+        const y0 = state.lookY + viewH * 0.13 + Math.sin(now * 0.9) * 0.18, melt = 1 - sstep(fallT, 0.95, 1.25);
+        heroFlake.position.set(Math.sin(now * 0.7) * 0.35 * (1 - e), THREE.MathUtils.lerp(y0, GROUND_Y + 0.25, e), z);
+        heroFlake.quaternion.copy(camera.quaternion);
+        heroFlake.rotateZ(now * 0.22 + e * 2.4);
+        heroFlake.scale.set(s, s, 1);
+        const show = P === 'cover' ? sstep(t, 0.1, 1.4) : 1;
+        heroMat.opacity = melt * show;
+        heroMat.color.setScalar(1.15);
+        heroHalo.position.copy(heroFlake.position);
+        heroHalo.scale.setScalar(s * 2.1);
+        heroHalo.material.opacity = 0.3 * melt * show;
+      }
+
+      if (P === 'intro' && t >= INTRO_END) finishIntro();
+      else if (P === 'outro' && t >= OUTRO_END) {
+        setPhase('end');
+        document.getElementById('btn-finale-replay').focus({ preventScroll: true });
+      } else if (P === 'return' && t >= RETURN_END) { setPhase(''); updateGiftProgress(); }
+    }
 
     // Post-processing: HDR bloom (only light sources exceed the threshold, so photos stay crisp) + vignette & grain
     const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(
@@ -2667,6 +3604,8 @@
       treeMat.uniforms.uBodyK.value = Math.pow(N_BODY / T.body, 0.4);
       bgStarsGeo.setDrawRange(0, T.stars);
       snowPoints.geometry.setDrawRange(0, T.snow);
+      flakePoints.geometry.setDrawRange(0, stage.phase === 'outro' || stage.phase === 'end' ? Math.round(T.flakes * 1.5) : T.flakes);
+      nearFlakes.geometry.setDrawRange(0, T.near);
       bokehPoints.visible = T.bokeh;
       skyMat.uniforms.uOct.value = T.oct;
       syncBloom();
@@ -2731,6 +3670,11 @@
     }
 
     function setMode(newMode, specificFocusIdx) {
+      if (stage.phase) return;                          // opening / finale is playing
+      if (newMode === 'scatter' && scatterLocked()) {
+        showToast(`先把礼物拆完，再让它们一起飞吧 🎁（${openedCount()} / ${photoFrames.length}）`);
+        return;
+      }
       if (newMode === 'focus' && photoFrames.length === 0) {
         showToast('请先在“回忆相册”中添加好友头像哦');
         return;
@@ -2741,6 +3685,7 @@
       }
       // scatter = spinning galaxy; focus keeps the tree in place and dims it behind the photo
       state.targetScatter = newMode === 'scatter' ? 1 : 0;
+      state.faceGift = newMode === 'focus' && state.photoStyle === 'gift';   // turn the tree so this box faces us
 
       document.getElementById('mode-tree').classList.toggle('active', newMode === 'tree');
       document.getElementById('mode-scatter').classList.toggle('active', newMode === 'scatter');
@@ -2750,11 +3695,33 @@
       if (newMode === 'focus' && photoFrames[state.focusIndex]) {
         state.lastShownFocusIdx = state.focusIndex;
         focusBar.classList.remove('hidden');
-        document.getElementById('focus-label').textContent = photoFrames[state.focusIndex].name;
+        const pf = photoFrames[state.focusIndex];
+        document.getElementById('focus-label').textContent = pf.name;
+        photoFrames.forEach((p) => { p.flipTo = 0; });
+        ensureCardBack(pf);
+        focusBar.classList.toggle('has-note', !!pf.msg);
+        document.getElementById('btn-flip').classList.toggle('hidden', !pf.msg);
+        document.getElementById('flip-sep').classList.toggle('hidden', !pf.msg);
+        document.getElementById('btn-flip').textContent = '翻到背面';
+        state.opened.add(pf.id);
+        if (allOpened()) lsSet(STORAGE_KEY_UNLOCK, '1');
+        if (pf.msg && !state.flipHinted) {
+          state.flipHinted = true;
+          setTimeout(() => { if (state.mode === 'focus' && !photoFrames.some((p) => p.flipTo)) showToast('点一下照片，背面有话 💌', 3600); }, state.photoStyle === 'gift' ? 2100 : 900);
+        }
       } else {
         focusBar.classList.add('hidden');
+        photoFrames.forEach((p) => { p.flipTo = 0; });
       }
+      updateGiftProgress();
       updateTelemetry();
+    }
+
+    function flipFocused() {
+      const pf = state.mode === 'focus' && photoFrames[state.focusIndex];
+      if (!pf || !pf.msg) return;
+      pf.flipTo = pf.flipTo ? 0 : 1;
+      document.getElementById('btn-flip').textContent = pf.flipTo ? '看照片' : '翻到背面';
     }
 
     function fireLightWave() {
@@ -2820,7 +3787,7 @@
         const dx = e.clientX - state.lastX;
         const dy = e.clientY - state.lastY;
         const slop = e.pointerType === 'mouse' ? 3 : 7;
-        if (Math.abs(dx) > slop || Math.abs(dy) > slop) state.dragMoved = true;
+        if (Math.abs(dx) > slop || Math.abs(dy) > slop) { state.dragMoved = true; state.faceGift = false; }
         state.vel = dx * 0.0068;
         state.rotY += dx * 0.0068;
         state.targetRotX = Math.max(-0.42, Math.min(0.55, state.targetRotX + dy * 0.0045));
@@ -2848,9 +3815,12 @@
       mouseVec.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouseVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(mouseVec, camera);
-      const hits = raycaster.intersectObjects(photoFrames.map((pf) => pf.card), false);
+      const hits = raycaster.intersectObjects(
+        photoFrames.flatMap((pf) => (pf.gift ? (pf.group.visible ? [pf.gift.hit, pf.card] : [pf.gift.hit]) : [pf.card])), false);
       if (hits.length > 0 && typeof hits[0].object.userData.frameIndex === 'number') {
-        setMode('focus', hits[0].object.userData.frameIndex);
+        const idx = hits[0].object.userData.frameIndex;
+        if (state.mode === 'focus' && idx === state.focusIndex) flipFocused();
+        else setMode('focus', idx);
       } else if (state.mode === 'focus') {
         setMode('tree');
       } else if (state.mode === 'tree') {
@@ -2894,14 +3864,15 @@
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const [bandTop, bandBottom] = hudFreeBand();
       const frac = (bandBottom - bandTop) / h;
-      const TREE_SPAN_H = 10.8;                         // ground to star tip
+      const boxes = state.photoStyle === 'gift';        // the front presents sit lower on screen than the trunk
+      const TREE_SPAN_H = boxes ? 12.1 : 10.8;          // ground to star tip
       const halfW = portrait ? 4.7 : 5.2;               // half width including hanging cards
       const distH = TREE_SPAN_H / (2 * tanH * frac * 0.94);
       const distW = halfW / (tanH * camera.aspect);
       state.baseDist = Math.max(distH, distW) + 0.5;
       const viewH = 2 * state.baseDist * tanH;
       const bandCentreOffset = ((bandTop + bandBottom) / 2 - h / 2) / h;
-      state.lookY = 0.4 + bandCentreOffset * viewH;
+      state.lookY = (boxes ? -0.3 : 0.4) + bandCentreOffset * viewH;
     }
 
     // =========================================================================
@@ -3822,10 +4793,12 @@
       e.target.value = '';
     });
 
-    document.getElementById('btn-music-play').addEventListener('click', () => {
+    function toggleMusicByUser() {
+      lsSet(STORAGE_KEY_MUTE, musicState.playing ? '1' : '0');   // the opening only starts music if it wasn't switched off
       if (musicState.playing) stopAllMusic();
       else startMusic();
-    });
+    }
+    document.getElementById('btn-music-play').addEventListener('click', toggleMusicByUser);
 
     document.getElementById('music-volume').addEventListener('input', (e) => {
       musicState.volume = Number(e.target.value) / 100;
@@ -3872,6 +4845,16 @@
     document.getElementById('btn-prev-photo').addEventListener('click', () => setMode('focus', state.focusIndex - 1));
     document.getElementById('btn-next-photo').addEventListener('click', () => setMode('focus', state.focusIndex + 1));
     document.getElementById('btn-close-focus').addEventListener('click', () => setMode('tree'));
+    document.getElementById('btn-flip').addEventListener('click', flipFocused);
+
+    // Opening & finale controls
+    stageLayer.addEventListener('click', (e) => { if (!e.target.closest('button')) stageTap(); });
+    document.getElementById('btn-finale-replay').addEventListener('click', () => replayIntro());
+    document.getElementById('btn-finale-back').addEventListener('click', () => leaveFinale());
+    document.getElementById('btn-finale-cta').addEventListener('click', () => startOutro());
+    document.getElementById('btn-outro').addEventListener('click', () => startOutro());
+    document.getElementById('btn-replay-intro').addEventListener('click', () => { closeAllPanels(); replayIntro(); });
+    document.getElementById('btn-settings-outro').addEventListener('click', () => { closeAllPanels(); startOutro(); });
 
     function togglePureViewingMode() {
       document.body.classList.toggle('ui-hidden');
@@ -3940,13 +4923,13 @@
       ctx.fillStyle = 'rgba(241, 245, 249, 0.86)';
       ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
       ctx.shadowBlur = 6 * k;
-      ctx.fillText(th.subtitle, pad, y);
+      ctx.fillText(subtitleOf(th), pad, y);
 
       // bottom-right signature: date and how many photos are on the tree
       const d = new Date();
       const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
       const n = state.avatars.length;
-      const sig = n > 0 ? `${date}  ·  ${n} 张回忆挂在树上` : `${date}  ·  Merry Christmas`;
+      const sig = n > 0 ? `${date}  ·  ${n} ${state.photoStyle === 'gift' ? '份回忆藏在礼物盒里' : '张回忆挂在树上'}` : `${date}  ·  Merry Christmas`;
       ctx.textAlign = 'right';
       ctx.font = `500 ${Math.round(12 * k)}px ${SANS}`;
       spaced(ctx, 1.5 * k);
@@ -4002,6 +4985,54 @@
     const modalAlbum = document.getElementById('modal-album');
     const albumGrid = document.getElementById('album-grid');
 
+    // One small form for every text in the card
+    const modalText = document.getElementById('modal-text');
+    let textFormSave = null;
+    function openTextForm(title, fields, onSave) {
+      document.getElementById('text-form-title').textContent = title;
+      const box = document.getElementById('text-form-fields');
+      box.innerHTML = '';
+      fields.forEach((f) => {
+        const label = document.createElement('label');
+        label.textContent = f.label;
+        const el = document.createElement(f.rows ? 'textarea' : 'input');
+        if (f.rows) el.rows = f.rows;
+        el.name = f.key; el.maxLength = f.max; el.value = f.value; el.placeholder = f.hint || ''; el.required = !!f.required;
+        label.appendChild(el);
+        box.appendChild(label);
+      });
+      textFormSave = onSave;
+      modalText.classList.remove('hidden');
+      if (!window.matchMedia('(pointer: coarse)').matches) box.querySelector('textarea, input').focus();
+    }
+    document.getElementById('text-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = {};
+      e.currentTarget.querySelectorAll('input, textarea').forEach((el) => { v[el.name] = el.value.trim(); });
+      modalText.classList.add('hidden');
+      if (textFormSave) textFormSave(v);
+    });
+    document.getElementById('close-text').addEventListener('click', () => modalText.classList.add('hidden'));
+
+    document.getElementById('btn-edit-card').addEventListener('click', () => openTextForm('进场和谢幕的文字', [
+      { key: 'to', label: '给谁（进场封面）', value: state.card.to, max: 12, hint: '不填就写「给你的圣诞礼物」' },
+      { key: 'wish', label: '祝福语（谢幕时浮出）', value: state.card.wish, max: NOTE_MAX, rows: 3, hint: DEFAULT_WISH },
+      { key: 'from', label: '署名', value: state.card.from, max: 12, hint: '可以不填' }
+    ], (v) => {
+      state.card = cleanCard(v);
+      lsSet(STORAGE_KEY_CARD, JSON.stringify(state.card));
+      photoFrames.forEach(dropCardBack);
+      syncCardText();
+      showToast('已保存，点右侧「谢幕」可以预览');
+    }));
+
+    function closeAllPanels() {
+      modalAlbum.classList.add('hidden');
+      modalSettings.classList.add('hidden');
+      modalText.classList.add('hidden');
+      musicPopover.classList.add('hidden');
+    }
+
     function renderAlbumGrid() {
       albumGrid.innerHTML = '';
       if (state.avatars.length === 0) {
@@ -4014,8 +5045,23 @@
         card.innerHTML = `
           <img alt="" />
           <div class="album-card-label"></div>
+          <button type="button" class="album-note-btn"></button>
           <button type="button" class="album-del-btn" title="删除">✕</button>
         `;
+        const noteBtn = card.querySelector('.album-note-btn');
+        noteBtn.textContent = av.msg ? '💌 ' + av.msg : '＋ 写一句话';
+        noteBtn.classList.toggle('empty', !av.msg);
+        noteBtn.addEventListener('click', () => openTextForm('写在照片背面', [
+          { key: 'name', label: '名字（挂在礼物盒上）', value: av.name, max: 14, required: true },
+          { key: 'msg', label: '一句话（拆开后翻面能看到）', value: av.msg || '', max: NOTE_MAX, rows: 3, hint: '比如：谢谢你陪我走过这一年' }
+        ], (v) => {
+          av.name = v.name || av.name;
+          av.msg = noteText(v.msg);
+          const lost = saveAvatarsToStorage();
+          rebuildPhotoFrames();
+          renderAlbumGrid();
+          if (!lost) showToast('已保存');
+        }));
         card.querySelector('img').src = av.url;
         card.querySelector('img').alt = av.name;
         card.querySelector('.album-card-label').textContent = av.name;
@@ -4062,7 +5108,7 @@
         const lost = saveAvatarsToStorage();
         rebuildPhotoFrames();
         renderAlbumGrid();
-        if (!lost) showToast(`已成功挂上 ${added} 位好友的头像 ✨`);
+        if (!lost) showToast(state.photoStyle === 'gift' ? `树下多了 ${added} 份礼物，点照片下面可以写一句话 💌` : `已成功挂上 ${added} 张照片 ✨`);
       }
       e.target.value = '';
     });
@@ -4092,6 +5138,8 @@
         v: 1,
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
         theme: state.theme,
+        photos: state.photoStyle,
+        card: state.card,
         createdAt: new Date().toISOString(),
         avatars: state.avatars.map(packAvatar).map(({ id, ...rest }) => rest)
       };
@@ -4165,7 +5213,7 @@
 
       // Update Hero Title, Eyebrow & Subtitle
       document.getElementById('hero-eyebrow').textContent = th.eyebrow;
-      document.getElementById('hero-subtitle').textContent = th.subtitle;
+      document.getElementById('hero-subtitle').textContent = subtitleOf(th);
       const titleEl = document.getElementById('hero-title');
       titleEl.className = 'font-serif-title' + (th.titleClass ? ' ' + th.titleClass : '');
 
@@ -4190,7 +5238,10 @@
       L.gifts.forEach((c, k) => giftMats[k].color.set(c));
 
       // Snow tint, bokeh, theme motif particles (hearts / orbs / stars / flakes)
-      snowPoints.material.uniforms.uColor.value.setHex(th.snowColor);
+      [snowPoints, flakePoints, nearFlakes].forEach((p) => p.material.uniforms.uColor.value.setHex(th.snowColor));
+      snowGroundMat.color.set(L.snow).multiplyScalar(0.62).multiply(new THREE.Color(L.snowShade));
+      sparkMat.uniforms.uColor.value.set(L.star);
+      streamMat.uniforms.uColor.value.set(L.star).lerp(new THREE.Color(0xffffff), 0.3);
       bokehPoints.material.uniforms.uColor.value.set(L.glow);
       const auraUniforms = themeAuraPoints.material.uniforms;
       if (auraUniforms.uMap.value) auraUniforms.uMap.value.dispose();
@@ -4234,6 +5285,15 @@
       document.getElementById('val-bloom').textContent = state.bloomStrength.toFixed(2);
     });
 
+    document.querySelectorAll('.photos-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.photos === state.photoStyle) return;
+        if (state.mode === 'focus') setMode('tree');
+        applyPhotoStyle(btn.dataset.photos);
+        showToast(state.photoStyle === 'gift' ? '照片已装进树下的礼物盒 🎁' : '照片已挂回树上 🎄');
+      });
+    });
+
     document.querySelectorAll('.quality-opt').forEach((btn) => {
       btn.addEventListener('click', () => {
         quality.mode = btn.dataset.quality;
@@ -4256,6 +5316,15 @@
 
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
+      if (stage.phase) {
+        if (stage.phase === 'end') { if (e.code === 'Escape') leaveFinale(); }
+        else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) stageTap(); }
+        return;
+      }
+      if (!modalText.classList.contains('hidden')) {
+        if (e.code === 'Escape') modalText.classList.add('hidden');
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -4264,11 +5333,12 @@
         setMode('focus', state.focusIndex + 1);
       } else if (e.code === 'ArrowLeft') {
         setMode('focus', state.focusIndex - 1);
+      } else if (e.code === 'KeyF') {
+        flipFocused();
       } else if (e.code === 'KeyH') {
         togglePureViewingMode();
       } else if (e.code === 'KeyM') {
-        if (musicState.playing) stopAllMusic();
-        else startMusic();
+        toggleMusicByUser();
       } else if (e.code === 'Escape') {
         modalAlbum.classList.add('hidden');
         modalSettings.classList.add('hidden');
@@ -4286,6 +5356,71 @@
     const camDir = new THREE.Vector3();
     const camLocalQuat = new THREE.Quaternion();
     let lastFrameTime = 0;
+    const giftHop = { next: 1.2 };
+    const giftPos = new THREE.Vector3(), giftTop = new THREE.Vector3();
+    const backOut = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);   // small overshoot at the end
+
+    // One timeline per box: lid opens -> photo rises out -> photo flies to the viewer.
+    // Closing plays the same timeline backwards. Scattering the tree opens every box at once.
+    function animateGiftPhoto(pf, focused, { elapsed, dt, sp, faceErr, focusDist, focusScale, ease }) {
+      const G = pf.gift, S = THREE.MathUtils.smoothstep;
+      if (focused) {
+        if (G.k > 0 || Math.abs(faceErr) < 0.6) G.k = Math.min(1, G.k + dt / 1.7);
+      } else G.k = Math.max(0, G.k - dt / 1.05);
+      const lidT = Math.max(S(G.k, 0, 0.32), S(sp, 0.02, 0.2));
+      const rise = S(G.k, 0.2, 0.6), fly = S(G.k, 0.52, 1);
+      G.lid.rotation.x = -1.95 * (focused ? backOut(lidT) : lidT);
+
+      if (focused && !G.burst && G.k > 0.08) {
+        G.burst = true;
+        sparkMat.uniforms.uOrigin.value.set(G.x, G.baseY + G.h, G.z);
+        sparkMat.uniforms.uT.value = 0;
+      } else if (!focused && G.k === 0) G.burst = false;
+
+      if (G.hop >= 0) {
+        G.hop += dt / 0.75;
+        if (G.hop >= 1) G.hop = -1;
+      }
+      const hop = G.hop >= 0 ? G.hop : 0;
+      G.group.position.y = G.baseY + Math.abs(Math.sin(hop * Math.PI * 2)) * 0.16 * (1 - hop) + G.drop;
+      G.group.rotation.z = Math.sin(hop * Math.PI * 5) * 0.09 * (1 - hop);
+      G.glow.visible = lidT > 0.01;
+      G.glow.material.opacity = lidT * (focused ? 0.5 - 0.22 * fly : 0.14) * (0.92 + 0.08 * Math.sin(elapsed * 5 + pf.floatPhase));
+
+      pf.group.visible = lidT > 0.03;
+      if (!pf.group.visible) {                             // closed: keep the anchor on the box for "nearest photo"
+        pf.group.position.set(G.x, G.baseY + G.h, G.z);
+        return;
+      }
+      // inside the box -> just above it -> out among the stars
+      const inS = G.s * 0.55;
+      giftPos.set(G.x, G.baseY + G.h * 0.5, G.z);
+      giftTop.set(G.x, G.baseY + G.h + 1.0, G.z);
+      const out = Math.max(rise, S(sp, 0.06, 0.32)), far = S(sp, 0.22, 0.95);
+      giftPos.lerp(giftTop, out);
+      tmpVec.copy(pf.scatterPos);
+      tmpVec.y += Math.sin(elapsed * 1.1 + pf.floatPhase) * 0.05;
+      giftPos.lerp(tmpVec, far);
+      let s = THREE.MathUtils.lerp(THREE.MathUtils.lerp(inS, Math.max(inS, 0.8 * state.frameScale), out), state.frameScale, far);
+      if (fly > 0) {
+        tmpVec.copy(camera.position).addScaledVector(camDir, focusDist);
+        treeRoot.worldToLocal(tmpVec);
+        giftPos.lerp(tmpVec, fly);
+        s = THREE.MathUtils.lerp(s, focusScale, fly);
+      }
+      pf.s = s;
+      pf.group.scale.setScalar(s);
+      pf.group.quaternion.copy(camLocalQuat);
+      giftTop.set(0, 1.02 * s, 0).applyQuaternion(camLocalQuat);   // the card hangs 1.02 below its anchor
+      pf.group.position.copy(giftPos).add(giftTop);
+      pf.swing.rotation.z = (Math.sin(elapsed * 1.25 + pf.floatPhase) * 0.05 - state.vel * 0.4) * far * (1 - fly);
+      const lit = Math.max(fly, rise);
+      pf.group.getWorldPosition(tmpVec);
+      const facing = Math.max(lit, S(tmpVec.z, -2.5, 2.0));
+      pf.mat.color.setScalar((0.38 + 0.52 * facing) * (1 - 0.03 * lit) * (state.mode === 'focus' && !focused ? 0.75 : 1));
+      pf.halo.material.opacity = (0.05 + 0.15 * facing) * out;
+      pf.card.renderOrder = fly > 0.05 ? 10 : 0;
+    }
 
     function animate() {
       requestAnimationFrame(animate);
@@ -4299,18 +5434,22 @@
       // Intro (galaxy -> tree, growing bottom-up) and scatter / gather easing
       const gathering = state.targetScatter < state.scatterProgress;
       state.scatterProgress += (state.targetScatter - state.scatterProgress) * ease(gathering ? (state.introDone ? 1.6 : 0.9) : 1.4);
-      if (!state.introDone && state.scatterProgress < 0.02) {
-        state.introDone = true;
-        state.starInt = 2.4;
-        fireLightWave();
-      }
       const sp = state.scatterProgress;
+      updateStage(Math.min(0.1, rawDt), elapsed);
 
       // Rotation & camera
       if (!state.isDragging) {
         const auto = state.mode === 'focus' ? 0 : (REDUCED_MOTION ? 0.04 : 0.16) * state.speeds[state.speedIdx] * (1 + sp * 0.6);
         state.vel += (0 - state.vel) * ease(3);
         state.rotY += auto * dt + state.vel * 0.15;
+      }
+      const opening = state.mode === 'focus' && photoFrames[state.focusIndex] ? photoFrames[state.focusIndex].gift : null;
+      let faceErr = 0;
+      if (opening && state.faceGift) {
+        const turn = Math.atan2(-opening.x, opening.z) - state.rotY;
+        faceErr = Math.atan2(Math.sin(turn), Math.cos(turn));
+        state.vel = 0;
+        state.rotY += faceErr * ease(3.2);
       }
       state.rotX += (state.targetRotX - state.rotX) * ease(5);
       state.zoom += (state.targetZoom - state.zoom) * ease(6);
@@ -4335,29 +5474,40 @@
       bgStarMat.uniforms.uTime.value = elapsed;
       bgStars.rotation.y = elapsed * 0.004;
       floorMat.uniforms.uTime.value = elapsed;
-      floorMat.uniforms.uDim.value = state.focusDim * (1 - sp * 0.6);
-      [snowPoints, bokehPoints, themeAuraPoints].forEach((p) => { p.material.uniforms.uTime.value = elapsed; });
-      snowPoints.material.uniforms.uSpeedMul.value = state.snowSpeed;
-      themeAuraPoints.material.uniforms.uDim.value = state.focusDim * (1 - sp * 0.7);
-      bokehPoints.material.uniforms.uDim.value = state.focusDim;
+      floorMat.uniforms.uDim.value = state.focusDim * (1 - sp * 0.6) * V.snow * (1 - V.night * 0.5);
+      state.snowFall += dt * state.snowSpeed * (1 + V.night * 0.5);
+      state.snowDrift += dt * Math.min(1.4, state.snowSpeed) * (0.16 + 0.3 * Math.sin(elapsed * 0.17) + 0.2 * Math.sin(elapsed * 0.43 + 1.3));
+      [bokehPoints, themeAuraPoints].forEach((p) => { p.material.uniforms.uTime.value = p.material.uniforms.uFall.value = elapsed; });
+      [snowPoints, flakePoints, nearFlakes].forEach((p) => {
+        p.material.uniforms.uTime.value = elapsed;
+        p.material.uniforms.uFall.value = state.snowFall;
+      });
+      [flakePoints, nearFlakes].forEach((p) => {
+        p.material.uniforms.uDrift.value = state.snowDrift;
+        p.material.uniforms.uDim.value = state.focusDim;
+      });
+      sparkMat.uniforms.uT.value += dt;
+      themeAuraPoints.material.uniforms.uDim.value = state.focusDim * (1 - sp * 0.7) * V.fall;
+      bokehPoints.material.uniforms.uDim.value = state.focusDim * V.fall;
       finishPass.uniforms.uTime.value = elapsed;
 
       // Star topper: flashes on when the tree finishes assembling
-      const starTarget = sp > 0.3 ? 0.25 : 1;
+      const starTarget = V.star < 0.01 ? 0 : (sp > 0.3 && !stage.phase ? 0.25 : 1 + V.starBoost);
       state.starInt += (starTarget - state.starInt) * ease(state.starInt > 1.2 ? 1.2 : 2.5);
       starRaysMat.uniforms.uInt.value = state.starInt * (0.9 + 0.1 * Math.sin(elapsed * 2.2)) * state.focusDim * (bloomPass.enabled ? 1 : 1.15);
       starMat.emissiveIntensity = 0.6 + state.starInt * 1.2;
       starGroup.position.y = STAR_Y + Math.sin(elapsed * 1.6) * 0.06 + sp * 3.2;
-      starGroup.scale.setScalar(0.35 + 0.65 * Math.min(1, state.starInt));
+      starGroup.scale.setScalar(Math.max(0.001, (0.35 + 0.65 * Math.min(1, state.starInt)) * V.star * (1 + V.starBoost * 0.22)));
       starMesh.rotation.y = Math.sin(elapsed * 0.8) * 0.55;
       starRays.quaternion.copy(treeRoot.quaternion).invert().multiply(camera.quaternion);
-      warmCore.intensity = 2.2 * (1 - sp) * state.focusDim;
-      trunkMesh.scale.setScalar(Math.max(0.001, 1 - sp * 1.4));
+      warmCore.intensity = 2.2 * (1 - sp) * state.focusDim * V.light * (1 - V.night);
+      trunkMesh.scale.setScalar(Math.max(0.001, (1 - sp * 1.4) * THREE.MathUtils.smoothstep(V.grow, 0, 0.12)));
 
       ornamentItems.forEach((item) => {
         item.mesh.position.lerpVectors(item.basePos, item.scatterPos, THREE.MathUtils.smoothstep(sp, 0.1, 0.9));
         item.mesh.rotation.z = Math.sin(elapsed * 1.3 + item.phase) * 0.08;
         item.mesh.rotation.y = elapsed * 0.4 + item.phase;
+        item.mesh.scale.setScalar(Math.max(0.001, popIn((V.grow - 0.16 - (item.basePos.y - TREE_BOTTOM_Y) / TREE_HEIGHT * 0.74) / 0.14)));
       });
 
       // Polaroid cards: billboard toward the camera, swing on their string, fade when behind the trunk
@@ -4365,8 +5515,24 @@
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const focusDist = 6.2;
       const focusScale = Math.min(2.25 * state.frameScale, (2 * focusDist * tanH * camera.aspect) * 0.8, (2 * focusDist * tanH) * 0.62 / 1.2);
+      // Every few seconds one closed present gives a little hop: "open me"
+      if (!REDUCED_MOTION && state.introDone && !stage.phase && state.mode === 'tree' && sp < 0.02 && photoFrames.length && photoFrames[0].gift) {
+        giftHop.next -= dt;
+        if (giftHop.next <= 0) {
+          giftHop.next = 2.6 + rand() * 2.4;
+          const near = photoFrames.filter((pf) => pf.gift.group.getWorldPosition(tmpVec).z > 1);
+          if (near.length) near[Math.floor(rand() * near.length)].gift.hop = 0;
+          if (!state.hinted) { state.hinted = true; showToast('照片都藏进礼物盒啦，点一个拆开看看 🎁', 4200); }
+        }
+      }
       photoFrames.forEach((pf) => {
         const focused = state.mode === 'focus' && pf.index === state.focusIndex;
+        // turning the photo over
+        pf.flip += (pf.flipTo - pf.flip) * ease(REDUCED_MOTION ? 30 : 7);
+        pf.card.rotation.y = pf.flip * Math.PI;
+        if (pf.back) { pf.back.material.color.copy(pf.mat.color); pf.back.renderOrder = pf.card.renderOrder; }
+        if (stage.phase === 'outro' || stage.phase === 'end') { animateOutroPhoto(pf, elapsed); return; }
+        if (pf.gift) { animateGiftPhoto(pf, focused, { elapsed, dt, sp, faceErr, focusDist, focusScale, ease }); return; }
         if (focused) {
           tmpVec.copy(camera.position).addScaledVector(camDir, focusDist);
           tmpVec.y += 1.02 * focusScale;
@@ -4381,7 +5547,8 @@
           pf.s += ((state.mode === 'focus' ? 0.8 : 1) * state.frameScale - pf.s) * ease(5);
           pf.swing.rotation.z = Math.sin(elapsed * 1.25 + pf.floatPhase) * 0.07 + Math.sin(elapsed * 0.47 + pf.floatPhase * 2) * 0.04 - state.vel * 0.6;
         }
-        pf.group.scale.setScalar(pf.s);
+        pf.group.visible = pf.pop > 0.01;
+        pf.group.scale.setScalar(Math.max(0.001, pf.s * pf.pop));
         pf.group.quaternion.copy(camLocalQuat);
         pf.group.getWorldPosition(tmpVec);
         const facing = focused ? 1 : THREE.MathUtils.smoothstep(tmpVec.z, -2.5, 2.0);
@@ -4420,7 +5587,7 @@
       composer.setSize(w, h);
       finishPass.uniforms.uRes.value.set(w, h);
       const pointScale = renderer.getPixelRatio() * Math.min(1.4, h / 900);
-      [treeMat, bgStarMat, snowPoints.material, bokehPoints.material, themeAuraPoints.material].forEach((m) => { m.uniforms.uScale.value = pointScale; });
+      [treeMat, bgStarMat, sparkMat, streamMat, snowPoints.material, flakePoints.material, nearFlakes.material, bokehPoints.material, themeAuraPoints.material].forEach((m) => { m.uniforms.uScale.value = pointScale; });
     }
     let resizeRaf = 0;
     const scheduleResize = () => {
@@ -4445,12 +5612,18 @@
       document.querySelectorAll('.touch-hint').forEach((el) => { el.hidden = false; });
     }
     loadInitialAvatars();
-    rebuildPhotoFrames();
+    try { state.card = cleanCard(JSON.parse(lsGet(STORAGE_KEY_CARD))); } catch (e) {}
+    if (BUNDLE && !lsGet(STORAGE_KEY_CARD)) state.card = BUNDLE.card;
+    syncCardText();
+    let savedPhotos = null;
+    try { savedPhotos = localStorage.getItem(STORAGE_KEY_PHOTOS); } catch (e) {}
+    applyPhotoStyle(savedPhotos || (BUNDLE && BUNDLE.photos) || 'gift', true);
     applyTier(quality.tier);
     applyTheme(state.theme, true);
     syncMusicUI();
     onResize();
     state.camDist = state.baseDist;
+    bootStage();
     animate();
   </script>
   <script>
