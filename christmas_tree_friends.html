@@ -491,53 +491,6 @@
       font-size: 11px;
     }
 
-    /* Center EN Countdown */
-    .en-countdown-wrap {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      pointer-events: auto;
-    }
-
-    @media (min-width: 768px) {
-      .en-countdown-wrap { display: flex; }
-    }
-
-    .en-countdown-label {
-      font-size: 10px;
-      letter-spacing: 0.24em;
-      color: rgba(253, 230, 138, 0.75);
-      margin-bottom: 6px;
-    }
-
-    .en-countdown-box {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 18px;
-      border-radius: 16px;
-      text-align: center;
-    }
-
-    .en-num {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--gold-100);
-      line-height: 1;
-    }
-
-    .en-unit {
-      font-size: 9px;
-      letter-spacing: 0.14em;
-      color: rgba(253, 230, 138, 0.62);
-      margin-top: 4px;
-    }
-
-    .en-sep {
-      color: rgba(252, 211, 77, 0.4);
-      font-weight: 300;
-    }
-
     /* Top right icons */
     .icon-btn {
       width: 38px;
@@ -1196,7 +1149,7 @@
       #hud-root {
         padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
       }
-      #hero-eyebrow, .hero-sub, .en-countdown-wrap { display: none !important; }
+      #hero-eyebrow, .hero-sub { display: none !important; }
       .top-row > div:first-child { max-width: 230px !important; }
       .font-serif-title { font-size: 22px; }
       .font-serif-title br { display: none; }
@@ -1241,7 +1194,7 @@
       #webcam-pip .pip-stage { max-height: 46vh; }
     }
     body.receiving :is(#btn-album, #btn-settings, #btn-speed, #btn-outro, #hero-eyebrow,
-      .theme-switcher-bar, .en-countdown-wrap, .cn-countdown-pill, .bottom-row,
+      .theme-switcher-bar, .cn-countdown-pill, .bottom-row,
       #modal-album, #modal-settings, #modal-text, #music-src-upload, #btn-music-replace) { display:none !important; }
     body.receiving :is(#gift-progress, #btn-finale-cta) { bottom:calc(24px + env(safe-area-inset-bottom, 0px)); }
     body.receiving #gift-progress { pointer-events:auto; padding:12px 20px; border:1px solid #fcd34d66; font-size:14px; }
@@ -1345,32 +1298,6 @@
           <button id="btn-hide-ui" type="button" title="纯净观赏模式（快捷键 H）" class="glass-btn pill-btn" style="color:rgba(254,243,199,0.82);padding:7px 12px;">
             隐藏界面
           </button>
-        </div>
-      </div>
-
-      <!-- Top Center: English Christmas Countdown -->
-      <div class="en-countdown-wrap">
-        <div class="en-countdown-label">CHRISTMAS COUNTDOWN</div>
-        <div class="glass-panel en-countdown-box">
-          <div>
-            <div id="en-days" class="en-num font-mono">--</div>
-            <div class="en-unit">DAYS</div>
-          </div>
-          <span class="en-sep">:</span>
-          <div>
-            <div id="en-hrs" class="en-num font-mono">--</div>
-            <div class="en-unit">HRS</div>
-          </div>
-          <span class="en-sep">:</span>
-          <div>
-            <div id="en-min" class="en-num font-mono">--</div>
-            <div class="en-unit">MIN</div>
-          </div>
-          <span class="en-sep">:</span>
-          <div>
-            <div id="en-sec" class="en-num font-mono">--</div>
-            <div class="en-unit">SEC</div>
-          </div>
         </div>
       </div>
 
@@ -3875,7 +3802,7 @@
       return ranked[0].idx;
     }
 
-    function setMode(newMode, specificFocusIdx) {
+    function setMode(newMode, specificFocusIdx, quick = false) {
       if (stage.phase) return;                          // opening / finale is playing
       if (newMode === 'scatter' && scatterLocked()) {
         showToast(`先把礼物拆完，再让它们一起飞吧 🎁（${openedCount()} / ${photoFrames.length}）`);
@@ -3886,6 +3813,7 @@
         return;
       }
       const previous = state.mode === 'focus' && photoFrames[state.focusIndex];
+      state.quickTransition = quick;
       state.mode = newMode;
       if (typeof specificFocusIdx === 'number' && photoFrames.length > 0) {
         state.focusIndex = (specificFocusIdx + photoFrames.length) % photoFrames.length;
@@ -4107,6 +4035,7 @@
       engine: 'none', // 'mediapipe' | 'local-cv'
       stream: null,
       hands: null,
+      liteModel: false,
       rafId: null,
       processing: false,
       mirrorIdx: 0,
@@ -4135,7 +4064,27 @@
       tierBeforeCam: null
     };
 
-    // Phones: lighter model, lower inference rate, idle mode when no hand is visible
+    const aiActive = () => camState.engine === 'mediapipe';
+    const modelLabel = lite => lite ? 'MediaPipe AI · 轻量版' : 'MediaPipe AI · 完整版';
+    function releaseHands() {
+      const hands = camState.hands;
+      camState.hands = null;
+      if (hands) closeHands(hands);
+    }
+    async function closeHands(hands) {
+      try { await hands.close(); } catch {}
+    }
+    function resetTracking() {
+      camState.lastCandidate = null;
+      camState.candidateFrames = 0;
+      camState.pinchCycleLock = false;
+      camState.swipeHistory = [];
+      camState.lastGestureTime = camState.lastSwipeTime = -Infinity;
+      camState.lastSampleTime = 0;
+      camState.inferMs = 0;
+    }
+
+    // Camera sampling is independent of model selection.
     const CAM_ON_PHONE = IS_MOBILE || window.matchMedia('(pointer: coarse)').matches;
     const CAM_FPS_ACTIVE = CAM_ON_PHONE ? 15 : 30;
     const CAM_FPS_IDLE = 5;
@@ -4177,7 +4126,7 @@
       });
     }
 
-    async function loadMediaPipeFromMirror(startIdx, autoFallback = true) {
+    async function loadMediaPipeFromMirror(startIdx, autoFallback = true, liteModel = false) {
       const token = ++camState.loadToken;
       const count = MEDIAPIPE_MIRRORS.length;
       const attempts = autoFallback ? count : 1;
@@ -4187,6 +4136,7 @@
         camState.mirrorIdx = (startIdx + step) % count;
         const mirror = MEDIAPIPE_MIRRORS[camState.mirrorIdx];
 
+        let hands;
         updateModelUI(18, `正在下载手势脚本（${mirror.name}）...`);
 
         try {
@@ -4196,19 +4146,20 @@
           if (!camState.active || token !== camState.loadToken) return false;
           if (typeof window.Hands === 'undefined') throw new Error('Hands undefined');
 
-          const liteModel = CAM_ON_PHONE || quality.tier !== 'high';
-          updateModelUI(58, liteModel ? '脚本就绪，正在拉取轻量版 21 点手势模型...' : '脚本就绪，正在拉取 21 点 AI 模型权重...');
+          updateModelUI(58, liteModel ? '脚本就绪，正在拉取轻量版 21 点手势模型...' : '正在加载完整版 21 点手势模型...');
 
-          const hands = new window.Hands({
+          hands = new window.Hands({
             locateFile: (file) => mirror.base + file
           });
           hands.setOptions({
             maxNumHands: 1,
-            modelComplexity: liteModel ? 0 : 1,   // lite model: 2.0 MB instead of 5.5 MB, much faster on phones
+            modelComplexity: liteModel ? 0 : 1,
             minDetectionConfidence: 0.65,
             minTrackingConfidence: 0.6
           });
-          hands.onResults(onMediaPipeResults);
+          hands.onResults(results => {
+            if (camState.hands === hands) onMediaPipeResults(results);
+          });
 
           // Warm-up check with timeout so broken mirror fails cleanly and can switch/retry
           await new Promise((resolve, reject) => {
@@ -4219,21 +4170,28 @@
           });
 
           if (!camState.active || token !== camState.loadToken) {
-            try { hands.close(); } catch (e) {}
+            closeHands(hands);
             return false;
           }
 
-          if (camState.hands) {
-            try { camState.hands.close(); } catch (e) {}
-          }
+          releaseHands();
+          resetTracking();
+          camState.liteModel = liteModel;
+          camState.lastHandTime = performance.now();
           camState.hands = hands;
           camState.engine = 'mediapipe';
-          webcamEngineTag.textContent = liteModel ? 'MediaPipe AI · 轻量版' : 'MediaPipe AI · 21点骨骼';
+          webcamEngineTag.textContent = modelLabel(liteModel);
           updateModelUI(100, `AI 手势模型已就绪（${mirror.name}）`, false);
           showToast('AI 手势识别已升级就绪：握拳 / 张手 / 捏合 / 挥手切图');
           scheduleAutoCompact();
           return true;
         } catch (err) {
+          if (hands) closeHands(hands);
+          if (!camState.active || token !== camState.loadToken) return false;
+          // Try the full model across available mirrors before changing models.
+          if (!liteModel && step + 1 === attempts && window.Hands) {
+            return loadMediaPipeFromMirror(startIdx, autoFallback, true);
+          }
           updateModelUI(
             35,
             `${mirror.name} 加载超时或受阻${step + 1 < attempts ? '，自动尝试下一镜像...' : '，继续使用本地视觉手势，可点「换源」或「重试」'}`,
@@ -4271,7 +4229,7 @@
       while (camState.swipeHistory.length > 0 && now - camState.swipeHistory[0].t > 420) {
         camState.swipeHistory.shift();
       }
-      if (camState.swipeHistory.length >= 3 && now - camState.lastSwipeTime > 950) {
+      if (camState.swipeHistory.length >= 3 && now - camState.lastSwipeTime > (aiActive() ? 600 : 950)) {
         const first = camState.swipeHistory[0];
         const dx = mirrorX - first.x;
         const dt = now - first.t;
@@ -4279,7 +4237,7 @@
           camState.lastSwipeTime = now;
           camState.swipeHistory = [];
           const dir = dx > 0 ? 1 : -1;
-          setMode('focus', state.focusIndex + dir);
+          setMode('focus', state.focusIndex + dir, aiActive());
           gestureHaptic();
           showToast(dir > 0 ? '👋 右挥：下一张好友照片' : '👋 左挥：上一张好友照片');
           return true;
@@ -4290,18 +4248,28 @@
 
     function applyStableGesture(gesture, mirrorX, mirrorY) {
       const now = performance.now();
+      const ai = aiActive();
       const swiped = pushSwipeSample(mirrorX);
+      // A swipe often ends with an open palm. Let the new photo appear first.
+      if (ai && (swiped || now - camState.lastSwipeTime < 300)) {
+        camState.smoothX = mirrorX;
+        camState.smoothY = mirrorY;
+        camState.lastSampleTime = now;
+        camState.lastCandidate = null;
+        camState.candidateFrames = 0;
+        return;
+      }
 
       // smoothing scaled by elapsed time, so 15 fps on a phone feels like 30 fps on a laptop
       const sampleDt = camState.lastSampleTime ? Math.min(0.3, (now - camState.lastSampleTime) / 1000) : 1 / 30;
       camState.lastSampleTime = now;
-      const follow = 1 - Math.exp(-sampleDt * 9);
+      const follow = 1 - Math.exp(-sampleDt * (ai ? 15 : 9));
       if (!swiped && now - camState.lastSwipeTime > 480) {
         const dx = mirrorX - camState.smoothX;
         const dy = mirrorY - camState.smoothY;
         camState.smoothX += dx * follow;
         camState.smoothY += dy * follow;
-        if (Math.abs(dx) > 0.0025) state.rotY += dx * 4.4;
+        if (Math.abs(dx) > 0.0025) state.rotY += dx * (ai ? 8 * follow : 4.4);
         if (Math.abs(dy) > 0.0025) {
           state.targetRotX = Math.max(-0.35, Math.min(0.45, (camState.smoothY - 0.5) * 0.72));
         }
@@ -4310,7 +4278,7 @@
         camState.smoothY = mirrorY;
       }
 
-      if (gesture === camState.lastCandidate) {
+      if (camState.candidateFrames && gesture === camState.lastCandidate) {
         camState.candidateFrames++;
       } else {
         camState.lastCandidate = gesture;
@@ -4318,25 +4286,26 @@
         camState.candidateSince = now;
       }
 
-      // a gesture counts once it has been held ~0.2 s (not "5 frames", which is slow at low frame rates)
-      const held = camState.candidateFrames >= 2 && now - camState.candidateSince >= 200;
+      // Require separate camera frames, even when inference is slow.
+      const held = camState.candidateFrames >= 2 && now - camState.candidateSince >= (ai ? 90 : 200);
+      if (ai && held && gesture !== 'pinch') camState.pinchCycleLock = false;
       const modeBefore = state.mode, focusBefore = state.focusIndex;
-      if (held && now - camState.lastGestureTime > 520) {
+      if (held && now - camState.lastGestureTime >= (ai ? 200 : 520)) {
         if (gesture === 'fist' && state.mode !== 'tree') {
-          setMode('tree');
+          setMode('tree', undefined, ai);
           camState.lastGestureTime = now;
           camState.pinchCycleLock = false;
         } else if (gesture === 'open' && state.mode !== 'scatter') {
-          setMode('scatter');
+          setMode('scatter', undefined, ai);
           camState.lastGestureTime = now;
           camState.pinchCycleLock = false;
         } else if (gesture === 'pinch') {
           if (state.mode !== 'focus') {
-            setMode('focus', pickSmartFocusIndex());
+            setMode('focus', pickSmartFocusIndex(), ai);
             camState.lastGestureTime = now;
             camState.pinchCycleLock = true;
           } else if (!camState.pinchCycleLock) {
-            setMode('focus', state.focusIndex + 1);
+            setMode('focus', state.focusIndex + 1, ai);
             camState.lastGestureTime = now;
             camState.pinchCycleLock = true;
           }
@@ -4548,10 +4517,14 @@
       applyStableGesture(gesture, mirrorX, cy);
     }
 
-    // Inference interval: 15 fps on phones / 30 fps on computers, never faster than the device can keep up,
-    // and only 5 fps while no hand has been seen for a few seconds.
     function webcamInterval(now) {
       const idle = now - camState.lastHandTime > CAM_IDLE_AFTER_MS;
+      // A slow first inference must not throttle subsequent frames for seconds.
+      // The processing flag prevents overlap even if a frame exceeds the budget.
+      if (aiActive()) {
+        const fps = idle ? 8 : CAM_ON_PHONE ? 20 : 30;
+        return Math.max(1000 / fps - 1, Math.min(100, camState.inferMs * 1.05));
+      }
       const target = 1000 / (idle ? CAM_FPS_IDLE : CAM_FPS_ACTIVE);
       return Math.max(target, camState.inferMs * 1.3);
     }
@@ -4567,15 +4540,25 @@
       camState.lastVideoTime = webcamVideo.currentTime;
       if (camState.engine === 'mediapipe' && camState.hands) {
         camState.processing = true;
+        const hands = camState.hands;
         const t0 = performance.now();
         try {
-          await camState.hands.send({ image: webcamVideo });
-          const took = performance.now() - t0;
+          await hands.send({ image: webcamVideo });
+          if (hands !== camState.hands) return;
+          const took = Math.min(100, performance.now() - t0);
           camState.inferMs = camState.inferMs ? camState.inferMs * 0.8 + took * 0.2 : took;
         } catch (e) {
+          if (hands !== camState.hands) return;
+          releaseHands();
+          if (!camState.active) return;
+          resetTracking();
           camState.engine = 'local-cv';
           webcamEngineTag.textContent = '本地视觉手势引擎';
-          updateModelUI(0, 'AI 推理异常，已切回本地视觉手势，可点「换源」或「重试」', true);
+          if (!camState.liteModel) {
+            loadMediaPipeFromMirror(camState.mirrorIdx, true, true);
+          } else {
+            updateModelUI(0, 'AI 推理异常，已切回本地视觉手势，可点「换源」或「重试」', true);
+          }
         } finally {
           camState.processing = false;
         }
@@ -4641,7 +4624,7 @@
         requestWakeLock();
         webcamVideo.play().catch(() => {});
         camState.lastHandTime = performance.now();
-        camState.swipeHistory = [];
+        resetTracking();
       }
     });
 
@@ -4707,11 +4690,10 @@
       camState.active = true;
       camState.engine = 'local-cv';
       camState.bgFrame = null;
-      camState.swipeHistory = [];
+      resetTracking();
       camState.lastHandTime = performance.now();
       camState.lastProcess = 0;
       camState.lastVideoTime = -1;
-      camState.inferMs = 0;
       syncPipToVideo();
       setPipCompact(false);
       webcamPip.classList.remove('hidden');
@@ -4726,14 +4708,14 @@
         applyTier('mid');
       }
       if (CAM_ON_PHONE) {
-        showToast('把手机立起来放稳，手离镜头 30–60 厘米最好认；首次需下载约 13 MB 手势模型，建议连 Wi-Fi', 5200);
+        showToast('把手机立起来放稳，手离镜头 30–60 厘米最好认；首次需下载手势模型，建议连 Wi-Fi', 5200);
       }
 
       camState.rafId = requestAnimationFrame(webcamLoop);
 
       if (camState.hands) {
         camState.engine = 'mediapipe';
-        webcamEngineTag.textContent = 'MediaPipe AI · 21点骨骼';
+        webcamEngineTag.textContent = modelLabel(camState.liteModel);
         updateModelUI(100, `AI 手势模型已就绪（${MEDIAPIPE_MIRRORS[camState.mirrorIdx].name}）`, false);
         scheduleAutoCompact();
       } else {
@@ -4745,6 +4727,7 @@
     function stopWebcamGestures() {
       camState.active = false;
       camState.loadToken++;
+      if (camState.liteModel) releaseHands(); // next session starts with full again
       if (camState.rafId) cancelAnimationFrame(camState.rafId);
       camState.rafId = null;
       clearTimeout(camState.compactTimer);
@@ -4773,10 +4756,7 @@
     document.getElementById('btn-switch-mirror').addEventListener('click', () => {
       if (!camState.active) return;
       const nextIdx = (camState.mirrorIdx + 1) % MEDIAPIPE_MIRRORS.length;
-      if (camState.hands) {
-        try { camState.hands.close(); } catch (e) {}
-        camState.hands = null;
-      }
+      releaseHands();
       camState.engine = 'local-cv';
       webcamEngineTag.textContent = '本地视觉引擎（切换镜像中）';
       showToast('已切换至 ' + MEDIAPIPE_MIRRORS[nextIdx].name);
@@ -4785,10 +4765,7 @@
 
     document.getElementById('btn-retry-model').addEventListener('click', () => {
       if (!camState.active) return;
-      if (camState.hands) {
-        try { camState.hands.close(); } catch (e) {}
-        camState.hands = null;
-      }
+      releaseHands();
       camState.engine = 'local-cv';
       webcamEngineTag.textContent = '本地视觉引擎（重新加载中）';
       loadMediaPipeFromMirror(camState.mirrorIdx, true);
@@ -5029,10 +5006,6 @@
       const pad = (n) => String(n).padStart(2, '0');
 
       document.getElementById('cn-countdown').textContent = `${d}天 ${pad(h)}时 ${pad(m)}分 ${pad(s)}秒`;
-      document.getElementById('en-days').textContent = pad(d);
-      document.getElementById('en-hrs').textContent = pad(h);
-      document.getElementById('en-min').textContent = pad(m);
-      document.getElementById('en-sec').textContent = pad(s);
     }
     updateCountdown();
     setInterval(updateCountdown, 1000);
@@ -5635,7 +5608,7 @@
     function animateGiftPhoto(pf, focused, { elapsed, dt, sp, faceErr, focusDist, focusScale, ease }) {
       const G = pf.gift, S = THREE.MathUtils.smoothstep;
       if (focused) {
-        if (G.k > 0 || Math.abs(faceErr) < 0.6) G.k = Math.min(1, G.k + dt / 1.7);
+        if (G.k > 0 || Math.abs(faceErr) < 0.6) G.k = Math.min(1, G.k + dt / (state.quickTransition ? 0.9 : 1.7));
       } else G.k = Math.max(0, G.k - dt / 1.05);
       const lidT = Math.max(S(G.k, 0, 0.32), S(sp, 0.02, 0.2));
       // Count an actual reveal, not a quick tap through several unopened boxes.
@@ -5705,7 +5678,7 @@
 
       // Intro (galaxy -> tree, growing bottom-up) and scatter / gather easing
       const gathering = state.targetScatter < state.scatterProgress;
-      state.scatterProgress += (state.targetScatter - state.scatterProgress) * ease(gathering ? (state.introDone ? 1.6 : 0.9) : 1.4);
+      state.scatterProgress += (state.targetScatter - state.scatterProgress) * ease(state.quickTransition ? 3.2 : gathering ? (state.introDone ? 1.6 : 0.9) : 1.4);
       const sp = state.scatterProgress;
       updateStage(Math.min(0.1, rawDt), elapsed);
 
@@ -5721,7 +5694,7 @@
         const turn = Math.atan2(-opening.x, opening.z) - state.rotY;
         faceErr = Math.atan2(Math.sin(turn), Math.cos(turn));
         state.vel = 0;
-        state.rotY += faceErr * ease(3.2);
+        state.rotY += faceErr * ease(state.quickTransition ? 6 : 3.2);
       }
       state.rotX += (state.targetRotX - state.rotX) * ease(5);
       state.zoom += (state.targetZoom - state.zoom) * ease(6);
