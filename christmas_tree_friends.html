@@ -5210,11 +5210,12 @@
       musicPopover.classList.add('hidden');
     }
 
-    async function movePhoto(from, to) {
+    function movePhoto(from, to) {
       if (from === to || to < 0 || to >= state.avatars.length) return;
       const [item] = state.avatars.splice(from, 1);
       state.avatars.splice(to, 0, item);
-      await saveAvatarsToStorage();
+      // Keep the visible card order in sync while IndexedDB is saving.
+      saveAvatarsToStorage();
       rebuildPhotoFrames();
       renderAlbumGrid();
       albumGrid.children[to]?.scrollIntoView({ block: 'nearest' });
@@ -5284,7 +5285,9 @@
         });
         card.querySelector('.album-del-btn').addEventListener('click', (e) => {
           e.stopPropagation();
-          state.avatars.splice(idx, 1);
+          const current = state.avatars.indexOf(av);
+          if (current < 0) return;
+          state.avatars.splice(current, 1);
           saveAvatarsToStorage();
           rebuildPhotoFrames();
           renderAlbumGrid();
