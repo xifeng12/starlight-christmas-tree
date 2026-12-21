@@ -1650,7 +1650,6 @@
     const STORAGE_KEY_THEME = 'xmas_tree_theme_v1' + STORAGE_SCOPE;
     const STORAGE_KEY_QUALITY = 'xmas_tree_quality_v1';
     const STORAGE_KEY_CARD = 'xmas_tree_card_v1' + STORAGE_SCOPE;
-    const STORAGE_KEY_SEEN = 'xmas_tree_seen_v1' + STORAGE_SCOPE;        // the full opening has been watched here
     const PROGRESS_KEY = 'xmas_tree_opened_v2' + STORAGE_SCOPE;
     const STORAGE_KEY_MUTE = 'xmas_tree_mute_v1';
     const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3329,7 +3328,7 @@
     //     end    the greeting; return = lights come back on
     // =========================================================================
     const stageLayer = document.getElementById('stage-layer');
-    const stage = { phase: 'cover', t: 0, rate: 1, landed: false, lit: false };
+    const stage = { phase: 'cover', t: 0, landed: false, lit: false };
     const V = { snow: 0, fall: 0, grow: 0, light: 0, star: 0, starBoost: 0, night: 0, off: -0.1 };   // what the loop reads
     const INTRO_END = 6.5, OUTRO_END = 7.9, RETURN_END = 1.5;
     const sstep = THREE.MathUtils.smoothstep;
@@ -3434,16 +3433,13 @@
     }
     function bootStage() {
       if (REDUCED_MOTION) { finishIntro(); return; }
-      if (lsGet(STORAGE_KEY_SEEN) === '1') { playIntro(true); return; }   // seen before: two quick seconds
       setPhase('cover');
       stageLayer.focus({ preventScroll: true });
     }
-    function playIntro(short) {
+    function playIntro() {
       resetShadows();
       setPhase('intro');
-      stage.t = short ? 0.95 : 0;
-      stage.rate = short ? 2.7 : 1;
-      stage.landed = !!short;
+      stage.landed = false;
       stage.lit = false;
       state.introDone = false;
       state.starInt = 0;
@@ -3453,7 +3449,6 @@
       setPhase('');
       state.introDone = true;
       giftHop.next = 1.2;
-      lsSet(STORAGE_KEY_SEEN, '1');
       updateGiftProgress();
     }
     function replayIntro() {
@@ -3464,7 +3459,7 @@
       updateGiftProgress();
       state.scatterProgress = state.targetScatter = 0;
       if (REDUCED_MOTION) { finishIntro(); return; }
-      playIntro(false);
+      playIntro();
     }
     function igniteStar() {
       stage.lit = true;
@@ -3476,7 +3471,7 @@
     function stageTap() {
       if (stage.phase === 'cover') {
         if (lsGet(STORAGE_KEY_MUTE) !== '1' && !musicState.playing) startMusic();   // this tap is what lets the browser play sound
-        playIntro(false);
+        playIntro();
       } else if ((stage.phase === 'intro' || stage.phase === 'outro') && performance.now() - stage.since > 600) {   // not the second half of a double tap
         stage.t = stage.phase === 'intro' ? INTRO_END : OUTRO_END;
       }
@@ -3561,7 +3556,7 @@
       if (P) {
         if (stage.t === 0 || P !== stage.prev) stage.since = performance.now();
         stage.prev = P;
-        stage.t += dt * (P === 'intro' ? stage.rate : 1);
+        stage.t += dt;
       } else stage.prev = '';
       const t = stage.t;
 
@@ -5701,8 +5696,8 @@
       state.camDist += (state.baseDist * state.zoom + sp * 3 - state.camDist) * ease(3);
       treeRoot.rotation.set(state.rotX, state.rotY, 0);
       // Follow the snowflake down, then pull back before the star lights up.
-      // Short openings, skips and reduced motion keep the normal framing.
-      const travel = stage.phase === 'intro' && stage.rate === 1 && !REDUCED_MOTION
+      // Skips and reduced motion keep the normal framing.
+      const travel = stage.phase === 'intro' && !REDUCED_MOTION
         ? sstep(stage.t, 0.65, 1.85) * (1 - sstep(stage.t, 1.85, 4.65)) : 0;
       const aimY = THREE.MathUtils.lerp(state.lookY, GROUND_Y + 1.45, travel);
       const distance = THREE.MathUtils.lerp(state.camDist, Math.max(10, state.camDist * .62), travel);
