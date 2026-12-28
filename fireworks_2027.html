@@ -55,13 +55,17 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 const smoother = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * k * (k * (k * 6 - 15) + 10); };
 
+// ---- 镜头参数：张掌后 0.3 秒不动，随后缓慢后拉并微俯
+const FOV = 36, TH = Math.tan((FOV / 2) * DEG);
+function camAt(t) { const k = smooth(T0 + 0.3, T0 + 1.75, t) * 0.94 + 0.06 * smooth(T0 + 1.6, DUR + 0.6, t); return { D: lerp(102, 132, k), h: lerp(2.6, 4.2, k), hz: lerp(0.305, 0.33, k) }; }
+
 // ---- 弹道：带阻力的抛体，和着色器里是同一条公式
-function ballistic(p0, v0, a) {
+function ballistic(p0, v0, a, g = 1) {
   const e = (1 - Math.exp(-DRAG * a)) / DRAG;
-  return new THREE.Vector3(p0.x + v0.x * e, p0.y + v0.y * e - (GRAV / DRAG) * (a - e), p0.z + v0.z * e);
+  return new THREE.Vector3(p0.x + v0.x * e, p0.y + v0.y * e - g * (GRAV / DRAG) * (a - e), p0.z + v0.z * e);
 }
 function velocityAt(v0, a) { const k = Math.exp(-DRAG * a); return new THREE.Vector3(v0.x * k, v0.y * k - (GRAV / DRAG) * (1 - k), v0.z * k); }
-function solveV0(p0, p1, a) { const e = (1 - Math.exp(-DRAG * a)) / DRAG; return new THREE.Vector3((p1.x - p0.x) / e, (p1.y - p0.y + (GRAV / DRAG) * (a - e)) / e, (p1.z - p0.z) / e); }
+function solveV0(p0, p1, a, g = 1) { const e = (1 - Math.exp(-DRAG * a)) / DRAG; return new THREE.Vector3((p1.x - p0.x) / e, (p1.y - p0.y + g * (GRAV / DRAG) * (a - e)) / e, (p1.z - p0.z) / e); }
 
 // ---- 数字笔画：自绘中心线，不依赖设备字体
 function catmull(pts, n = 24) {
@@ -103,69 +107,110 @@ const digitX = (i) => (i - 1.5) * YEAR.adv;
 // =============================================================================
 // 星与金丝
 // =============================================================================
-// 预设手掌：拇指、食指、中指、无名指、小指（与竖直方向的夹角，整体略向右倾）
+// 预设手掌：拇指、食指、中指、无名指、小指。a 为与竖直方向的夹角（整体略向右倾），
+// k 为指根在掌缘上的位置，bow 为手指向侧面弯出的弧度，near 为前后关系（近处更亮更粗）
 const FINGERS = [
-  { a: -67, len: 0.74, base: 1.3, z: 6 },
-  { a: -20, len: 0.94, base: 1.4, z: -3 },
-  { a: -1, len: 1.0, base: 1.4, z: 2 },
-  { a: 17, len: 0.94, base: 1.4, z: -4 },
-  { a: 38, len: 0.77, base: 1.3, z: 5 },
-].map((f) => {
-  const A = (f.a + 6) * DEG, dir = new THREE.Vector3(Math.sin(A), Math.cos(A), (f.z / 40)).normalize(), kn = A * 0.82;
-  return { ...f, dir, p0: PALM.clone().add(new THREE.Vector3(Math.sin(kn) * f.base, Math.cos(kn) * f.base - 0.3, 0)), v: 30.5 * f.len * DRAG };
+  { a: -75, len: 0.72, k: [-2.7, -2.6], bow: 2.6, z: 13, near: 1.15 },
+  { a: -17, len: 0.93, k: [-2.0, 0.6], bow: -1.5, z: 3, near: 1.05 },
+  { a: -2, len: 1.04, k: [-0.5, 1.2], bow: -0.5, z: -2, near: 1 },
+  { a: 12, len: 0.95, k: [1.0, 0.8], bow: 0.9, z: -8, near: 0.9 },
+  { a: 29, len: 0.73, k: [2.4, -0.3], bow: 2.2, z: -13, near: 0.8 },
+].map((f, i) => {
+  const A = (f.a + 6) * DEG, dir = new THREE.Vector3(Math.sin(A), Math.cos(A), f.z / 40).normalize();
+  const side = new THREE.Vector3(Math.cos(A), -Math.sin(A), 0);
+  return { ...f, dir, p0: PALM.clone().add(new THREE.Vector3(f.k[0], f.k[1], f.z * 0.12)), v: 30.5 * f.len * DRAG, curve: (i ? side.multiplyScalar(f.bow) : new THREE.Vector3(0.6, 1, 0).multiplyScalar(f.bow)) };
 });
+const fingerAt = (f, u, scale = 1) => { const b = 1 - Math.exp(-DRAG * u); return ballistic(f.p0, f.dir.clone().multiplyScalar(f.v * scale), u).addScaledVector(f.curve, b * b); };
+const ZERO = new THREE.Vector3();
 const strands = [];   // {p0,v0,t0,death,L,w,I,seed, target?, tm0, tm1}
-const addStrand = (s) => { strands.push({ L: 1.6, w: 0.16, I: 1, seed: rng(), tm0: 99, tm1: 100, target: PALM, dig: 0, ...s }); };
+const addStrand = (s) => { strands.push({ L: 1.6, w: 0.16, I: 1, seed: rng(), tm0: 99, tm1: 100, target: PALM, dig: 0, g: 1, lead: 0, curve: ZERO, bend: ZERO, ...s }); };
 
-// 1) 五根主枝：每枝一束粗彗星，角度很窄，先被认成手指
+// 1) 五根主枝：每枝一束粗彗星，带一点指节般的弧度，先被认成手指
 FINGERS.forEach((f, b) => {
   for (let i = 0; i < 40; i++) {
-    const core = i < 4, sp = core ? 0.008 : 0.05;
+    const core = i < 4, sp = core ? 0.008 : 0.03, wob = core ? 0.25 : 0.42;
     const d = f.dir.clone().add(new THREE.Vector3(gauss() * sp, gauss() * sp, gauss() * sp * 1.6)).normalize();
-    addStrand({ p0: f.p0.clone().add(new THREE.Vector3(gauss() * 0.22, gauss() * 0.22, gauss() * 0.22)), v0: d.multiplyScalar(f.v * (core ? R(0.93, 1.03) : R(0.42, 1.01))), t0: T0 + (core ? 0 : R(0, 0.035)), death: 0, L: R(1.1, 1.7), w: core ? 0.2 : 0.085, I: core ? 0.7 : 0.42, kind: 'main', b });
+    addStrand({ p0: f.p0.clone().add(new THREE.Vector3(gauss() * wob, gauss() * wob * 0.6, gauss() * 0.4)), v0: d.multiplyScalar(f.v * (core ? R(0.93, 1.03) : (1.01 - 0.55 * Math.pow(rng(), 1.7)))), t0: T0 + (core ? 0 : R(0, 0.035)), death: 0, L: R(1.1, 1.7), w: (core ? 0.2 : 0.085) * (0.6 + 0.4 * f.near), I: (core ? 0.7 : 0.42) * f.near, kind: 'main', b, curve: f.curve.clone().multiplyScalar(R(0.85, 1.15)) });
+  }
+  // 掌骨：从腕部散向各指根的短促微光，让五枝连成一只手掌
+  for (let i = 0; i < 16; i++) {
+    const w0 = PALM.clone().add(new THREE.Vector3(f.k[0] * 0.38 + gauss() * 0.5, -5.2 + gauss() * 0.7, 0)), end = f.p0.clone().add(new THREE.Vector3(gauss() * 0.7, gauss() * 0.7, 0));
+    addStrand({ p0: w0, v0: solveV0(w0, end, 0.3, 0.2), g: 0.2, t0: T0 + R(0, 0.03), death: 0, L: R(0.4, 0.7), w: 0.08, I: R(0.16, 0.36) * f.near, kind: 'palm', b });
   }
 });
 // 2) 次级金丝：0.3 秒之后才从主枝上长出来
 FINGERS.forEach((f, b) => {
-  const n = [190, 175, 170, 175, 185][b], v0 = f.dir.clone().multiplyScalar(f.v);
+  const n = [185, 185, 175, 185, 175][b];
   for (let i = 0; i < n; i++) {
     const u = Math.pow(rng(), 0.72) * 0.52 + 0.05, t0 = T0 + Math.max(0.29, u) + R(0, 0.2);
-    const p0 = ballistic(f.p0, v0, u), s = new THREE.Vector3(gauss(), gauss(), gauss()).normalize();
+    const p0 = fingerAt(f, u), s = new THREE.Vector3(gauss(), gauss(), gauss()).normalize();
     const v = f.dir.clone().multiplyScalar(R(12, 40) * f.len * (b === 2 ? 0.8 : 1)).add(s.multiplyScalar(R(12, 46)));
-    v.y += R(-6, 5); if (b === 0 || b === 4) v.x += (b ? 1 : -1) * R(0, b ? 34 : 22);
-    addStrand({ p0, v0: v, t0, L: R(1.5, 2.7), w: R(0.07, 0.14), I: R(0.4, 0.95), kind: 'sub', b });
+    v.y += R(-6, 5); if (b === 0 || b === 4) v.x += (b ? 1 : -1) * 24 * Math.pow(rng(), 1.8);
+    const g = R(0.72, 1.35);
+    addStrand({ p0, v0: v, g, t0, L: R(1.0, 2.7), w: R(0.07, 0.14), I: R(0.4, 0.95), kind: 'sub', b });
   }
 });
-// 外侧长枝：落在年份两旁，燃得最久，成形后仍在下垂
-for (let i = 0; i < 300; i++) {
-  const side = i % 2 ? 1 : -1, b = side < 0 ? (rng() < 0.7 ? 0 : 1) : (rng() < 0.7 ? 4 : 3), f = FINGERS[b];
-  const u = R(0.12, 0.5), t0 = T0 + Math.max(0.3, u) + R(0, 0.16), p0 = ballistic(f.p0, f.dir.clone().multiplyScalar(f.v), u);
-  const x = 34.5 + 23 * Math.pow(rng(), 0.9), end = new THREE.Vector3(side * x - 1, 48 - (x - 34.5) * 0.66 - Math.pow(rng(), 0.8) * 20, gauss() * 9);
-  addStrand({ p0, v0: solveV0(p0, end, T0 + 1.35 - t0), t0, L: R(2.0, 3.0), w: R(0.08, 0.15), I: R(0.42, 0.95), kind: 'outer', b });
+// 外侧长枝：分成十来簇，远近、轻重、长短和燃尽时刻各不相同，避免两翼像梳子
+for (let c = 0; c < 32; c++) {
+  const sd = c % 2 ? 1 : -1, j = (c >> 1) / 15, layer = [1, 0, 2, 1, 0, 1, 2, 0, 1, 2, 1, 0, 2, 1, 0, 1][c >> 1], far = layer === 0, near = layer === 2;
+  const b = sd < 0 ? (rng() < 0.62 ? 0 : 1) : (rng() < 0.6 ? 4 : 3), f = FINGERS[b], u0 = R(0.14, 0.44);
+  const cx = 23 + 33 * Math.pow(j, 1.1) + R(-2, 2) + (far ? 4 : 0), cy = (near ? 43 : 48) - 0.011 * (cx - 10) * (cx - 10) - 15 * ((c * 0.755) % 1), cz = far ? R(-46, -28) : near ? R(12, 24) : R(-8, 8);
+  const g = far ? R(0.6, 0.85) : R(0.85, 1.4), tau = R(0.95, 1.7), burn = 3.4 + 2.3 * (((c >> 1) * 0.618 + (c % 2) * 0.27) % 1), len = R(0.9, 3.0), lit = far ? 0.42 : near ? 1.15 : 0.8, spread = R(3.0, 6.2), late = R(0, 0.16);
+  const n = far ? 15 : near ? 9 : 13;
+  for (let i = 0; i < n; i++) {
+    const u = clamp(u0 + gauss() * 0.05, 0.08, 0.52), t0 = T0 + Math.max(0.3, u) + late + R(0, 0.1), p0 = fingerAt(f, u), gi = g * R(0.88, 1.14);
+    const end = new THREE.Vector3(sd * (cx + gauss() * spread) - 1, cy + gauss() * spread * 1.15, cz + gauss() * 3);
+    addStrand({ p0, v0: solveV0(p0, end, T0 + tau - t0, gi), g: gi, t0, L: len * R(0.7, 1.25), w: R(0.08, 0.13) * (near ? 1.5 : far ? 1.0 : 1.1), I: R(0.45, 1.0) * lit, kind: 'outer', b, burn: cx < 32 ? Math.min(burn, 3.1 + 0.05 * i) : burn + gauss() * 0.22 });
+  }
 }
-// 3) 中央余烬：同样从主枝长出，先按弹道落到数字附近，再汇入「202」
+// 3) 中央余烬：每个数字分成几束，从柳丝里依次弯进弧顶、转折、底横。落到哪里，哪里才亮起
 [2, 0, 2].forEach((ch, di) => {
-  strokeStars(ch, YEAR.h, 0.46, 0.6).forEach((s) => {
-    const target = new THREE.Vector3(digitX(di) + s.x, YEAR.y + s.y, YEAR.z + gauss() * 0.25);
-    const near = new THREE.Vector3(target.x * 1.05 + gauss() * 4.2, target.y + R(2, 13), gauss() * 7);
+  const segs = ch ? 5 : 6, stars = strokeStars(ch, YEAR.h, 0.46, 0.6), group = Array.from({ length: segs }, () => []);
+  stars.forEach((s) => group[Math.min(segs - 1, Math.floor(clamp(s.u, 0, 0.9999) * segs))].push(s));
+  group.forEach((G, gi) => {
+    const mx = G.reduce((a, s) => a + s.x, 0) / G.length, my = G.reduce((a, s) => a + s.y, 0) / G.length;
+    const sdx = mx < -0.5 ? -1 : mx > 0.5 ? 1 : (gi % 2 ? 1 : -1), hang = new THREE.Vector3(digitX(di) + mx * 1.06 + sdx * R(1.2, 3.4), YEAR.y + my + R(8, 11.5) + 5 * (0.5 - my / YEAR.h), R(-5, 6));
     let best = null;
-    for (let k = 0; k < 7; k++) {
-      const b = Math.floor(rng() * 5), f = FINGERS[b], u = R(0.06, 0.5), p = ballistic(f.p0, f.dir.clone().multiplyScalar(f.v), u);
-      const c = Math.hypot(p.x - near.x, (p.y - near.y - 6) * 0.6);
-      if (!best || c < best.c) best = { c, p, u, b };
-    }
-    const t0 = T0 + Math.max(0.3, best.u) + R(0, 0.16), m0 = T0 + 1.36 + 0.14 * rng() + 0.05 * s.u;
-    addStrand({ p0: best.p, v0: solveV0(best.p, near, T0 + 1.6 - t0), t0, death: 1e3, L: R(1.0, 1.6), w: 0.09, I: R(0.36, 0.7), kind: 'digit', b: best.b, target, tm0: m0, tm1: m0 + R(0.4, 0.44), dig: s.core ? 1 : 0.6 });
+    for (let k = 0; k < 40; k++) { const b = Math.floor(rng() * 5), u = R(0.1, 0.46), p = fingerAt(FINGERS[b], u), c = Math.hypot(p.x - hang.x, (p.y - hang.y - 5) * 0.6); if (!best || c < best.c) best = { c, u, b }; }
+    const wave = T0 + 1.25 + 0.27 * (0.5 - my / YEAR.h) + di * 0.025, down = G[0].y >= G[G.length - 1].y, leads = new Set([0.1, 0.36, 0.62, 0.88].map((q) => Math.floor(q * G.length)));
+    G.forEach((s, i) => {
+      const lead = leads.has(i) ? 1 : 0, target = new THREE.Vector3(digitX(di) + s.x, YEAR.y + s.y, YEAR.z + gauss() * 0.25);
+      const u = clamp(best.u + gauss() * 0.04, 0.05, 0.5), p0 = fingerAt(FINGERS[best.b], u), t0 = T0 + Math.max(0.3, u) + R(0, 0.14);
+      const near = hang.clone().add(new THREE.Vector3(gauss() * 2.1 + (s.x - mx) * 0.75, gauss() * 3.6 + (s.y - my) * 0.4, gauss() * 4));
+      const v = (s.u * segs) % 1, m0 = lead ? wave + 0.07 * (down ? v : 1 - v) - 0.012 : wave + 0.07 * (down ? v : 1 - v) + R(0, 0.025);
+      const go = target.clone().sub(near), bend = new THREE.Vector3(go.y, -go.x, 0).normalize().multiplyScalar(sdx * R(0.07, 0.14) * go.length());
+      addStrand({ p0, v0: solveV0(p0, near, T0 + 1.28 - t0), t0, death: 1e3, L: R(0.9, 1.5), w: lead ? 0.15 : 0.09, I: lead ? 0.62 : R(0.26, 0.52), kind: 'digit', b: best.b, target, tm0: m0, tm1: m0 + R(0.285, 0.305), dig: s.core ? 1 : 0.6, bend, lead });
+    });
   });
+});
+// 构图：逐根核对最高点，超出画面上缘的压低初速
+const frameTop = (t, z) => { const c = camAt(t); return c.h + (c.D - z) * ((0.5 - c.hz) * 2 * TH + TH) / (1 - (0.5 - c.hz) * 2 * TH * TH); };
+strands.forEach((s) => {
+  const roof = 0.8 + 0.165 * Math.pow(rng(), 0.7);
+  for (let k = 0; k < 14; k++) {
+    let over = false;
+    for (let t = Math.max(s.t0, T0 + 0.3); t < T0 + 2.4 && !over; t += 0.06) { const q = ballistic(s.p0, s.v0, t - s.t0, s.g); over = q.y + s.curve.y > frameTop(t, q.z) * roof; }
+    if (!over) break; s.v0.y -= 3.5;
+  }
+});
+// 左右同理：16:9 画面内逐根核对横向，超出的收窄初速
+strands.forEach((s) => {
+  if (s.kind === 'digit') return;
+  for (let k = 0; k < 14; k++) {
+    let over = false;
+    for (let t = Math.max(s.t0, T0 + 0.3); t < DUR && !over; t += 0.06) { const q = ballistic(s.p0, s.v0, t - s.t0, s.g); over = Math.abs(q.x + s.curve.x) > (camAt(t).D - q.z) * TH * (16 / 9) * 0.955; }
+    if (!over) break; s.v0.x *= 0.95;
+  }
 });
 // 燃尽时间：数字背后的枝条先熄，外侧继续下垂，彼此错开
 strands.forEach((s) => {
   if (s.kind === 'digit') return;
-  if (s.kind === 'outer') { s.death = R(3.6, 5.7); return; }
-  const q = ballistic(s.p0, s.v0, T0 + 2.1 - s.t0), out = Math.abs(q.x + 1) / 33;
-  s.death = out < 1 ? R(2.15, 2.9) : R(3.3, 4.2) + clamp((Math.abs(q.x) - 30) / 18) * R(0.4, 1.3);
+  if (s.kind === 'outer') { s.death = s.burn; return; }
+  if (s.kind === 'palm') { s.death = T0 + R(0.16, 0.34); return; }
+  const q = ballistic(s.p0, s.v0, T0 + 2.1 - s.t0, s.g), out = Math.abs(q.x + 1) / 33;
+  s.death = out < 1 ? R(2.0, 2.62) : R(3.3, 4.2) + clamp((Math.abs(q.x) - 30) / 18) * R(0.4, 1.3);
   if (out < 1 && q.y > 44) s.death = R(2.6, 3.5);
-  if (s.kind === 'main') s.death = Math.min(s.death, R(2.3, 3.1));
+  if (s.kind === 'main') s.death = Math.min(s.death, R(2.1, 2.6));
 });
 
 // 4) 撒落的细碎火星
@@ -173,19 +218,26 @@ const sparks = [];
 for (let i = 0; i < 2600; i++) {
   const s = strands[Math.floor(rng() * strands.length)]; if (s.kind === 'digit' && rng() < 0.6) continue;
   const te = s.t0 + Math.pow(rng(), 0.8) * Math.min(2.4, Math.max(0.1, Math.min(s.death, 3.2) - s.t0));
-  const p = ballistic(s.p0, s.v0, te - s.t0), v = velocityAt(s.v0, te - s.t0).multiplyScalar(0.25);
+  const p = ballistic(s.p0, s.v0, te - s.t0, s.g), v = velocityAt(s.v0, te - s.t0).multiplyScalar(0.25);
   if (te > 2.35 && Math.abs(p.x) < 38 && p.y < 44) continue;
   sparks.push({ p0: p, v0: v.add(new THREE.Vector3(gauss() * 3, gauss() * 3, gauss() * 3)), t0: te, life: R(0.5, 1.5), size: R(0.16, 0.34), I: R(0.5, 1.7), seed: rng() });
 }
 
 for (let i = 0; i < 520; i++) {
   const f = FINGERS[i % 5], v0 = f.dir.clone().multiplyScalar(f.v * R(0.9, 1.02)), a = Math.pow(rng(), 0.9) * 0.42;
-  sparks.push({ p0: ballistic(f.p0, v0, a), v0: velocityAt(v0, a).multiplyScalar(R(0.1, 0.4)).add(new THREE.Vector3(gauss() * 7, gauss() * 7, gauss() * 7)), t0: T0 + a, life: R(0.3, 0.9), size: R(0.16, 0.3), I: R(0.6, 1.7), seed: rng() });
+  sparks.push({ p0: fingerAt(f, a, R(0.92, 1.01)), v0: velocityAt(v0, a).multiplyScalar(R(0.1, 0.4)).add(new THREE.Vector3(gauss() * 7, gauss() * 7, gauss() * 7)), t0: T0 + a, life: R(0.3, 0.9), size: R(0.16, 0.3), I: R(0.6, 1.7), seed: rng() });
 }
 // 掌心：短促的碎火，让五枝从同一只手里长出来
 for (let i = 0; i < 150; i++) {
   const a = rng() * TAU, d = new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.9 - 0.25, gauss() * 0.4);
   sparks.push({ p0: PALM.clone().add(d.clone().multiplyScalar(R(0, 1.2))), v0: d.multiplyScalar(R(3, 26)), t0: T0 + R(0, 0.06), life: R(0.35, 0.95), size: R(0.18, 0.36), I: R(0.5, 1.5), seed: rng() });
+}
+
+// 成字之后，笔画边缘零星脱落的余火
+const drops = [];
+for (let i = 0; i < 190; i++) {
+  const di = i % 4, P = polyline(GLYPH[[2, 0, 2, 7][di]]()), [x, y] = P.at(rng());
+  drops.push({ p0: new THREE.Vector3(digitX(di) + x * YEAR.h + gauss() * 0.4, YEAR.y + y * YEAR.h - 0.5, YEAR.z), v0: new THREE.Vector3(gauss() * 1.6, R(-2, 1.5), 0), t0: R(3.05, 7.5), life: R(0.8, 1.7), size: R(0.42, 0.66), I: R(1.1, 2.6), seed: rng() });
 }
 
 // 5) 开场：水中的 2026 与零星余烬向掌心收拢
@@ -234,7 +286,7 @@ const COMMON = /* glsl */`
   const float K = ${DRAG.toFixed(4)}, G = ${GRAV.toFixed(4)};
   float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
   float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h11(i), h11(i+1.), f); }
-  vec3 ball(vec3 p0, vec3 v0, float a){ float e = (1. - exp(-K*a)) / K; return p0 + v0*e - vec3(0., (G/K)*(a - e), 0.); }
+  vec3 ball(vec3 p0, vec3 v0, float a, float g){ float e = (1. - exp(-K*a)) / K; return p0 + v0*e - vec3(0., g*(G/K)*(a - e), 0.); }
   // 金属火星的降温：亮黄白 → 金 → 琥珀 → 暗红
   vec3 heat(float h){
     vec3 c = mix(vec3(.34,.035,.012), vec3(1.,.26,.045), smoothstep(0., .34, h));
@@ -243,22 +295,29 @@ const COMMON = /* glsl */`
   }
   // 倒影：在世界坐标里对水面取反，高度压到 0.4；水下的点（2026）只在倒影层出现
   vec3 place(vec3 p, out float vis){
-    if (uMirror > .5) { vis = 1.; if (p.y > 0.) p.y *= -.4; }
+    if (uMirror > .5) { vis = 1.; if (p.y > 0.) p.y *= -.41 / (1. + .006 * p.y); }
     else vis = smoothstep(-.4, .5, p.y);
     return p;
   }
   // 数字成形后，背后的枝条让出中央
+  // 字里的火星各自明灭：多数轻微起伏，少数偶尔迸亮，总亮度保持稳定
+  float twinkle(float sd){ float a = .88 + .16 * sin(uT * (2.2 + sd * 3.) + sd * 50.), q = fract(sd * 41.7);
+    float w = sin(uT * (1.7 + 2.6 * fract(sd * 17.3)) + sd * 97.); return q < .16 ? a * .75 + 3.6 * pow(max(0., w), 12.) : q < .3 ? a * (1. - .55 * smoothstep(.2, .95, w)) : a; }
   float yieldTo(vec3 p){ float r = max(abs(p.x)/37., abs(p.y - ${YEAR.y.toFixed(2)})/14.5); return 1. - uCenter * .93 * (1. - smoothstep(.86, 1.42, r)); }
 `;
 const STRAND_POS = /* glsl */`
   attribute vec3 aP, aV, aTg; attribute vec4 aA, aB; // aA: t0, death, L, width   aB: I, seed, morph0, morph1
   attribute float aDig;
+  attribute vec4 aC, aBu;                            // aC: 手指弧度 xyz、重力倍率   aBu: 入字弯弧 xyz、领头星
   vec3 path(float t){
-    vec3 p = ball(aP, aV, max(0., t - aA.x));
+    float a = max(0., t - aA.x), b = 1. - exp(-K * a);
+    vec3 p = ball(aP, aV, a, aC.w) + aC.xyz * b * b;
     float seg = clamp((t - aB.z) / (aB.w - aB.z), 0., 1.);
     float m = seg*seg*(3. - 2.*seg);
-    return mix(p, aTg, m);
+    vec3 e = vec3(1. - pow(1. - m, 1.18), pow(m, 1.12), m);     // 横移略早于下坠，像被牵住的余烬落进笔画
+    return mix(p, aTg, e) + aBu.xyz * 4. * m * (1. - m);
   }
+  float flying(float t){ return step(.001, aDig) * smoothstep(aB.z - .05, aB.z + .08, t) * (1. - smoothstep(aB.w - .02, aB.w + .12, t)); }
 `;
 const U = { uT: { value: 0 }, uMirror: { value: 0 }, uPx: { value: 1 }, uVP: { value: new THREE.Matrix4() }, uRes: { value: new THREE.Vector2(1, 1) }, uCenter: { value: 0 } };
 const additive = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
@@ -269,6 +328,7 @@ function strandAttrs(g, inst) {
   const n = strands.length, S = strands;
   attr(g, 'aP', n, (i) => S[i].p0.toArray(), 3, inst); attr(g, 'aV', n, (i) => S[i].v0.toArray(), 3, inst); attr(g, 'aTg', n, (i) => S[i].target.toArray(), 3, inst);
   attr(g, 'aA', n, (i) => [S[i].t0, S[i].death, S[i].L, S[i].w], 4, inst); attr(g, 'aB', n, (i) => [S[i].I, S[i].seed, S[i].tm0, S[i].tm1], 4, inst); attr(g, 'aDig', n, (i) => [S[i].dig], 1, inst);
+  attr(g, 'aC', n, (i) => [...S[i].curve.toArray(), S[i].g], 4, inst); attr(g, 'aBu', n, (i) => [...S[i].bend.toArray(), S[i].lead], 4, inst);
 }
 
 // ---- 连续尾迹：每根金丝一条带状网格，沿发射时刻取样
@@ -294,7 +354,7 @@ const ribbonMat = new THREE.ShaderMaterial({
       float t = uT, head = min(t, aA.y);
       float s = position.x, d0 = t - head;
       float morphing = step(.001, aDig) * smoothstep(aB.z - .12, aB.w, t);
-      float L = mix(aA.z, .3, morphing);
+      float fly = flying(t), L = mix(aA.z, mix(.15, .2, aBu.w), morphing);
       float te = head - pow(s, 1.35) * L;
       te = max(te, aA.x);
       float d = max(0., t - te);
@@ -311,9 +371,9 @@ const ribbonMat = new THREE.ShaderMaterial({
       float age = t - aA.x, fade = exp(-d / (L * .52)) * (1. - smoothstep(L * .8, L * 1.25, d));
       float born = step(aA.x, t) * smoothstep(0., .05, age);
       float cool = clamp(age / 3.4, 0., 1.);
-      vHeat = clamp(1.04 - .52 * cool - .62 * pow(d / (L * 1.1), .8), 0., 1.);
+      vHeat = clamp(1.04 + .3 * fly - .52 * cool - .62 * pow(d / (L * 1.1), .8), 0., 1.);
       float launch = 1. + 1.1 * exp(-age * 5.);
-      vI = aB.x * fade * born * thin * vis * launch * (1. - .5 * cool) * smoothstep(1., .82, s) * mix(1., .55, morphing);
+      vI = aB.x * fade * born * thin * vis * launch * (1. - .5 * cool) * smoothstep(1., .82, s) * mix(1., .4, morphing) * mix(1., mix(.7, 4.6, aBu.w), fly);
       vI *= mix(yieldTo(p), 1., step(.001, aDig));
       vI *= 1. - .3 * smoothstep(1.35, 1.7, uT) * (1. - smoothstep(2.1, 2.9, uT));
       vX = position.y; vTe = te; vD = d; vSeed = aB.y;
@@ -341,16 +401,16 @@ const headMat = new THREE.ShaderMaterial({
     void main(){
       float age = uT - aA.x; vec3 p = path(min(uT, aA.y)); float vis; vec3 w = place(p, vis);
       vec4 c = uVP * vec4(w, 1.); gl_Position = c;
-      float m = step(.001, aDig) * smoothstep(aB.z, aB.w, uT);
+      float m = step(.001, aDig) * smoothstep(aB.w - .05, aB.w + .03, uT), fly = flying(uT) * (1. - m);
       float fl = .72 + .56 * n1(uT * 11. + aB.y * 533.);
       float out1 = 1. - smoothstep(aA.y - .02, aA.y + .3, uT);
       float I = aB.x * (1. + 1.8 * exp(-age * 4.)) * fl * out1 * (1. - .45 * clamp(age / 3.4, 0., 1.));
       I *= mix(yieldTo(p), 1., step(.001, aDig));
-      float tw = .86 + .2 * sin(uT * (2.2 + aB.y * 3.) + aB.y * 50.);
+      float tw = twinkle(aB.y);
       float arrive = 1. + 1.2 * exp(-max(0., uT - aB.w) * 6.) * smoothstep(aB.w - .1, aB.w, uT);
-      I = mix(I * 1.1, aDig * (.42 + 1.9 * pow(fract(aB.y * 13.7), 2.2)) * tw * arrive * (uMirror > .5 ? .5 : 1.), m) * step(0., age) * vis;
+      I = mix(I * 1.1 * mix(1., mix(.7, 4.6, aBu.w), fly), aDig * (.42 + 1.9 * pow(fract(aB.y * 13.7), 2.2)) * tw * arrive * (uMirror > .5 ? .62 : 1.), m) * step(0., age) * vis;
       vC = mix(heat(clamp(1. - age * .2, .3, 1.)), mix(vec3(1., .47, .12), vec3(1., .74, .37), aDig * aDig), m) * I;
-      float sz = mix(aA.w * 3. + .18, mix(.52, .95, aDig) * (.7 + .6 * fract(aB.y * 7.3)), m);
+      float sz = mix((aA.w * 3. + .18) * (1. + .75 * fly * aBu.w), mix(.52, .95, aDig) * (.7 + .6 * fract(aB.y * 7.3)), m);
       gl_PointSize = max(2.2 * uRes.y / 1080., uPx / c.w * sz * 1.35);
       if (!(I * vis > .002)) gl_Position = vec4(2., 2., 2., 1.);
     }`,
@@ -389,6 +449,7 @@ const emberMat = new THREE.ShaderMaterial({
 // ---- 细碎火星 / 开场余烬 / 「7」/ 灯火：都是点，按各自的时间函数求位置
 const dots = [];
 sparks.forEach((s) => dots.push({ k: 0, p: s.p0, v: s.v0, q: [s.t0, s.life, s.I, s.size], s: s.seed }));
+drops.forEach((s) => dots.push({ k: 0.3, p: s.p0, v: s.v0, q: [s.t0, s.life, s.I, s.size], s: s.seed }));
 embers.forEach((e) => dots.push({ k: e.sky ? 2 : 1, p: e.p, v: PALM, q: [e.t0, e.t1, e.I, e.size], s: e.seed }));
 sevenStars.forEach((s) => dots.push({ k: 3, p: s.p, v: s.v, q: [s.t0, 0, s.dig * (0.42 + 1.9 * Math.pow(rng(), 2.2)), (s.dig > 0.9 ? 0.95 : 0.7) * R(0.7, 1.3)], s: s.seed }));
 town.forEach((s) => dots.push({ k: 4, p: s.p, v: new THREE.Vector3(s.warm, 0, 0), q: [0, 0, s.I, 1.5], s: s.seed }));
@@ -403,8 +464,8 @@ const dotMat = new THREE.ShaderMaterial({
       vec3 p = position, col = vec3(0.); float I = 0., sz = aQ.w, sd = aK.y, k = aK.x;
       if (k < .5) {                                                   // 火星
         float a = uT - aQ.x, f = a / aQ.y;
-        if (a > 0. && f < 1.) { p = ball(position, aV, a * .62); p.x += (n1(a * 3. + sd * 77.) - .5) * 2.2 * a;
-          I = aQ.z * pow(1. - f, 1.4) * step(.34, n1(uT * 21. + sd * 911.)) * 1.5 * yieldTo(p); col = heat(1. - f * .85); }
+        if (a > 0. && f < 1.) { p = ball(position, aV, a * .62, 1.); p.x += (n1(a * 3. + sd * 77.) - .5) * 2.2 * a;
+          I = aQ.z * pow(1. - f, 1.4) * mix(step(.34, n1(uT * 21. + sd * 911.)), smoothstep(0., .12, f) * (.6 + .6 * n1(uT * 12. + sd * 911.)), step(.2, k)) * 1.5 * mix(yieldTo(p), 1., step(.2, k)); col = heat(1. - f * .85); }
       } else if (k < 2.5) {                                           // 余烬收拢
         float e; p = gather(position, aQ, sd, uT, e); float f = clamp((uT - aQ.x) / (aQ.y - aQ.x), 0., 1.);
         float fl = .7 + .5 * n1(uT * 9. + sd * 331.);
@@ -413,8 +474,8 @@ const dotMat = new THREE.ShaderMaterial({
       } else if (k < 3.5) {                                           // 7：笔到之处点亮，火星先溅开再落定
         float a = uT - aQ.x;
         if (a > 0.) { float s = exp(-a * 9.); p += aV * .16 * s * smoothstep(0., .05, a);
-          float tw = .86 + .2 * sin(uT * (2.2 + sd * 3.) + sd * 50.);
-          I = aQ.z * tw * (1. + 2.2 * exp(-a * 7.)) * (uMirror > .5 ? .5 : 1.); col = mix(mix(vec3(1., .47, .12), vec3(1., .74, .37), smoothstep(.62, .9, aQ.w)), vec3(1., .86, .6), exp(-a * 6.)); }
+          float tw = twinkle(sd);
+          I = aQ.z * tw * (1. + 2.2 * exp(-a * 7.)) * (uMirror > .5 ? .62 : 1.); col = mix(mix(vec3(1., .47, .12), vec3(1., .74, .37), smoothstep(.62, .9, aQ.w)), vec3(1., .86, .6), exp(-a * 6.)); }
       } else { I = aQ.z * (.85 + .15 * sin(uT * 2. + sd * 40.)); col = mix(vec3(1., .55, .22), vec3(.75, .8, 1.), step(.86, aV.x)); }
       float vis; vec3 w = place(p, vis);
       if (k > 3.5 && uMirror > .5) w.y = -position.y * 1.;
@@ -447,14 +508,14 @@ const FBM = /* glsl */`
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
   float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n2(p); p = mat2(1.6,1.2,-1.2,1.6) * p; a *= .5; } return s; }
   float ridge(float a){ return .010 + .034 * pow(fbm(vec2(a * 5.5 + 3.7, 1.3)), 1.6) + .004 * n2(vec2(a * 70., 4.)); }
-  uniform vec3 uCam; uniform vec3 uFx, uFy, uFz; uniform float uGlow, uSmoke, uWT, uStir; uniform vec2 uLit;
+  uniform vec3 uCam; uniform vec3 uFx, uFy, uFz; uniform float uGlow, uSmoke, uWT, uStir, uBreak; uniform vec2 uLit;
   vec3 ray(vec2 uv){ return normalize(uFz + uFx * (uv.x*2.-1.) + uFy * (uv.y*2.-1.)); }
   vec3 night(vec3 d){
     float el = d.y / length(d.xz);
     vec3 c = mix(vec3(.0040,.0082,.0215), vec3(.0009,.0017,.0056), smoothstep(0., .46, el));
     return c + vec3(.0036,.0050,.0086) * exp(-max(el, 0.) * 20.);
   }`;
-const skyU = { uCam: { value: new THREE.Vector3() }, uFx: { value: new THREE.Vector3() }, uFy: { value: new THREE.Vector3() }, uFz: { value: new THREE.Vector3() }, uGlow: { value: 0 }, uSmoke: { value: 0 }, uWT: { value: 0 }, uStir: { value: 0 }, uLit: { value: new THREE.Vector2() }, uRefl: { value: null }, uRes: U.uRes };
+const skyU = { uCam: { value: new THREE.Vector3() }, uFx: { value: new THREE.Vector3() }, uFy: { value: new THREE.Vector3() }, uFz: { value: new THREE.Vector3() }, uGlow: { value: 0 }, uSmoke: { value: 0 }, uWT: { value: 0 }, uStir: { value: 0 }, uBreak: { value: 0 }, uLit: { value: new THREE.Vector2() }, uRefl: { value: null }, uRes: U.uRes };
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const envMat = new THREE.ShaderMaterial({
   uniforms: skyU, depthTest: false, depthWrite: false, vertexShader: QUAD_VS,
@@ -491,7 +552,7 @@ const envMat = new THREE.ShaderMaterial({
       for (int i = -5; i <= 5; i++) {
         float f = float(i), g = exp(-f * f * .085);
         float jag = n2(vec2(w.x * .22 + f * 3.1, w.y * .75 + f * 1.7 + t * .9)) - .5;
-        vec2 uv = vUv + vec2((s1 * .013 + s2 * .008 + jag * .024) * amp, f * len * .42 + (s1 + jag) * len * .55);
+        vec2 uv = vUv + vec2((s1 * .015 + s2 * .010 + jag * .030) * amp, f * len * .42 + (s1 + jag) * len * .55);
         uv.y = min(uv.y, .995);
         r += texture2D(uRefl, uv).rgb * g; tot += g;
       }
@@ -499,6 +560,10 @@ const envMat = new THREE.ShaderMaterial({
       // 水纹把光带切成横向的碎段：近处疏朗，远处细密
       float c1 = n2(vec2(w.x * .16 + t * .25, w.y * .95 + t * 1.1)), c2 = n2(vec2(w.x * .5 - t * .4, w.y * 2.4 + t * 1.7) + 31.);
       float cut = smoothstep(.36, .74, c1 * .6 + c2 * .4);
+      // 再用成片的暗水隔断长亮带：近处缝隙宽而疏，远处细而密
+      vec2 v = vec2(d.x / -d.z * 9., log(dist) * 17.);
+      float g1 = n2(v + vec2(t * .16 + s1 * .8, t * .7)), g2 = n2(v * vec2(3.1, 1.7) + vec2(-t * .3, t * 1.1) + 17.);
+      float gap = smoothstep(.33, .67, g1 * .5 + g2 * .5);
       cut = mix(mix(.62, .05, uStir) + mix(.75, 1.75, uStir) * cut, .95, far * .75);
       vec3 md = vec3(d.x, -d.y, d.z); float az = d.x / -d.z, el = -d.y / -d.z;
       vec3 base = night(normalize(vec3(d.x, abs(d.y) + .10 + s1 * .05 * amp, d.z))) * .72;
@@ -506,7 +571,7 @@ const envMat = new THREE.ShaderMaterial({
       float rg = ridge(az + s2 * .004) * 1.25; base = mix(base, vec3(.0009,.0014,.0029), smoothstep(rg, rg * .35, el + s1 * .004) * .85);
       float gx = (w.x - uLit.x) / (30. + dist * .12);
       base += vec3(.95,.44,.15) * uGlow * .007 * exp(-gx * gx) * (.35 + 1.1 * cut) * smoothstep(900., 60., dist);
-      gl_FragColor = vec4(base + r * cut * mix(1.25, .60, uStir), 1.);
+      gl_FragColor = vec4(base + r * cut * mix(1.25, .60, uStir) * mix(1., (.10 + 1.5 * gap), uBreak) * mix(1., .35 + .65 * smoothstep(0., .10, vUv.y), uBreak), 1.);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, night(vec3(0., 0., -1.)) * .3, smoothstep(.003, 0., -d.y) * .7);
     }`,
 });
@@ -559,10 +624,9 @@ function setSize(w, h) {
 }
 
 // ---- 镜头：张掌后 0.3 秒不动，随后缓慢后拉并微俯，岸线由 0.29 升到约 0.32
-const FOV = 36, TH = Math.tan((FOV / 2) * DEG), cam = new THREE.PerspectiveCamera(FOV, 16 / 9, 1, 3000);
+const cam = new THREE.PerspectiveCamera(FOV, 16 / 9, 1, 3000);
 function setCamera(t) {
-  const k = smooth(T0 + 0.3, T0 + 1.75, t) * 0.94 + 0.06 * smooth(T0 + 1.6, DUR + 0.6, t);
-  const wide = Math.max(1, (16 / 9) / (W / H)), D = lerp(102, 132, k) * Math.pow(wide, 0.86), h = lerp(2.6, 4.2, k), hz = lerp(0.305, 0.33, k);
+  const wide = Math.max(1, (16 / 9) / (W / H)), c = camAt(t), D = c.D * Math.pow(wide, 0.86), h = c.h, hz = c.hz;
   cam.aspect = W / H; cam.updateProjectionMatrix(); cam.position.set(0, h, D);
   const p = Math.atan((0.5 - hz) * 2 * TH); cam.rotation.set(p, 0, 0); cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   U.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -573,7 +637,7 @@ function setCamera(t) {
 const tmp = new THREE.Vector3();
 function renderAt(t, waterTime = t) {
   setCamera(t);
-  U.uT.value = t; U.uCenter.value = smooth(T0 + 1.45, T0 + 1.95, t);
+  U.uT.value = t; U.uCenter.value = smooth(T0 + 1.12, T0 + 1.6, t);
   const tau = t - T0;
   // 整体照度：张掌一次起亮，之后只缓慢衰减，不反复闪烁
   const flash = tau < 0 ? 0 : (1 - Math.exp(-tau * 16)) * (0.55 * Math.exp(-tau * 2.6) + 0.72 * smooth(0.15, 0.8, tau) * Math.exp(-Math.max(0, tau - 0.8) * 0.5));
@@ -581,6 +645,7 @@ function renderAt(t, waterTime = t) {
   skyU.uSmoke.value = tau < 0.1 ? 0 : smooth(0.1, 1.1, tau) * (0.35 + 0.65 * Math.exp(-Math.max(0, tau - 1.2) * 0.55));
   skyU.uLit.value.set(PALM.x + tau * 0.4 * (tau > 0), PALM.y + 8 * smooth(0, 0.8, tau)); skyU.uWT.value = waterTime + 40;
   skyU.uStir.value = smooth(T0 - 0.35, T0 + 0.5, t) * lerp(1, 0.58, smooth(T0 + 1.7, T0 + 3.0, t));
+  skyU.uBreak.value = smooth(T0 + 0.2, T0 + 0.7, t) * lerp(1, 0.4, smooth(T0 + 1.7, T0 + 2.4, t));
   for (let i = 0; i <= STAR_SEG; i++) { starAt(t - (i / STAR_SEG) * 0.2, tmp).toArray(starTrail, i * 3); }
   starGeo.attributes.position.needsUpdate = true;
   const hold = smooth(0.7, 0.9, t) * (1 - smooth(T0 + 0.02, T0 + 0.35, t));
