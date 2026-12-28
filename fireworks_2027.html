@@ -33,6 +33,10 @@
     #thumbs:empty { display: none; }
     #thumbs canvas { width: 100%; height: 44px; object-fit: contain; display: block; background: #02040a; }
     #thumbs li:last-child { color: var(--gold); }
+    #pace { margin: 14px 0 8px; gap: 6px 20px; }
+    #pace label { margin: 0; cursor: pointer; }
+    #pace input { margin: 0 6px 0 0; accent-color: var(--gold); }
+    #content #timing { margin: 12px 0 0; color: var(--gold); line-height: 1.7; }
     #content label { display: block; font-size: 14px; color: var(--soft); margin-bottom: 10px; }
     #content input[type=text] { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 4px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--gold); background: rgba(3, 6, 14, .7); border: 1px solid var(--line); border-radius: 6px; }
     #content input[type=text]:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
@@ -88,10 +92,16 @@
       <div id="content">
         <div>
           <h2>照片</h2>
+          <p>可选 0–14 张，推荐 6 张。不选照片时，两岸烟花接续。</p>
           <p id="picMsg" role="status"></p>
-          <div class="row"><button class="btn" id="pickPics">选择 14 张照片</button><button class="link" id="noPics" hidden>不用照片</button></div>
+          <div class="row"><button class="btn" id="pickPics">选择照片</button><button class="link" id="noPics" hidden>不用照片</button></div>
           <input type="file" id="files" accept="image/*" multiple hidden />
           <ol id="thumbs" aria-label="照片出场顺序"></ol>
+          <div class="row" id="pace" role="radiogroup" aria-label="照片节奏" hidden>
+            <label><input type="radio" name="pace" value="memory" id="memory" />回忆</label>
+            <label><input type="radio" name="pace" value="short" id="short" /><span id="shortName"></span></label>
+          </div>
+          <p id="timing" role="status"></p>
         </div>
         <div>
           <h2>结尾祝福</h2>
@@ -145,10 +155,23 @@ const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k *
 const smoother = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * k * (k * (k * 6 - 15) + 10); };
 
 let act3 = false;                     // 是否接着演年份之后的部分（照片、齐射、祝福）；独立片段回看时为 false
-const Y_END = 5, VOLLEY = 15, FALL = 20, WISH = 23, SHOW_END = 25;   // 场景时刻：年份停留结束、齐射、落水、祝福完整、全场结束
+const Y_END = 5;
+function score(n, memory = n >= 9) {
+  const count = n - 1, beats = [];
+  for (let i = 0; i < count; i++) {
+    beats.push(memory ? 3 : Math.min(4, Math.floor(15 / count) + (i < 15 % count ? 1 : 0)));
+  }
+  if (n) beats.push(n === 1 ? 8 : 5);
+  const total = beats.reduce((a, b) => a + b, 0), volley = Y_END + Math.max(20, total) / 2;
+  let beat = Math.max(0, 20 - total);
+  const times = beats.map((b) => { const t = Y_END + beat / 2; beat += b; return t; });
+  return { beats, times, name: !n ? '两岸烟花' : memory ? '回忆' : n >= 9 ? '快闪' : '标准',
+    volley, fall: volley + 5, wish: volley + 8, end: volley + 10 };
+}
+let timeline = score(0);
 // ---- 镜头参数：张掌后 0.3 秒不动，随后缓慢后拉并微俯
 const FOV = 36, TH = Math.tan((FOV / 2) * DEG);
-function camAt(t) { let k = smooth(T0 + 0.3, T0 + 1.75, t) * 0.94 + 0.06 * smooth(T0 + 1.6, DUR + 0.6, t); if (act3 && t > FALL) k = lerp(k, 0, smoother(FALL, WISH, t)); return { D: lerp(102, 132, k), h: lerp(2.6, 4.2, k), hz: lerp(0.305, 0.33, k) }; }
+function camAt(t) { let k = smooth(T0 + 0.3, T0 + 1.75, t) * 0.94 + 0.06 * smooth(T0 + 1.6, DUR + 0.6, t); if (act3 && t > timeline.fall) k = lerp(k, 0, smoother(timeline.fall, timeline.wish, t)); return { D: lerp(102, 132, k), h: lerp(2.6, 4.2, k), hz: lerp(0.305, 0.33, k) }; }
 
 // ---- 弹道：带阻力的抛体，和着色器里是同一条公式
 function ballistic(p0, v0, a, g = 1) {
@@ -364,7 +387,7 @@ const seven = polyline(GLYPH[7]()), WRITE0 = T0 + 1.42, WRITE1 = T0 + 1.97;
 const sevenAt = (u) => { const [x, y] = seven.at(u); return new THREE.Vector3(digitX(3) + x * YEAR.h, YEAR.y + y * YEAR.h, YEAR.z); };
 const palmNow = PALM.clone(), diveFrom = PALM.clone(), DIVE0 = -0.75, DIVE1 = -0.22;   // 真人模式里掌心随手横移；默认就是预设掌心
 function starAt(t, out = new THREE.Vector3()) {
-  if (act3 && t > Y_END + 1) { const k = smoother(FALL - 0.2, FALL + 2.2, t); out.set(lerp(17, PALM.x, k) + Math.sin(k * Math.PI) * 5, lerp(41, PALM.y, k), 0); return out; }   // 最后一点光从垂柳落回开场的位置
+  if (act3 && t > Y_END + 1) { const k = smoother(timeline.fall - 0.2, timeline.fall + 2.2, t); out.set(lerp(17, PALM.x, k) + Math.sin(k * Math.PI) * 5, lerp(41, PALM.y, k), 0); return out; }   // 最后一点光从垂柳落回开场的位置
   if (t < DIVE1) { const k = smoother(DIVE0, DIVE1, t); out.lerpVectors(diveFrom, tail6, k); out.x += Math.sin(k * Math.PI) * 4; return out; }   // 最后一颗星先沉到水面，碰到「6」的尾端
   if (t < 0.2) return out.copy(tail6);
   if (t < 0.84) { const k = smoother(0.2, 0.84, t); out.lerpVectors(tail6, palmNow, k); out.x += Math.sin(k * Math.PI) * 5.5; return out; }
@@ -923,36 +946,48 @@ function presetHand() { useHand(1); U.uLive.value = 0; palmNow.copy(PALM); calm 
 function renderAuto(tau) { presetHand(); renderAt(tau - AUTO.burst, tau - AUTO.burst, tau < AUTO.burst + 1 ? autoPre(tau) : null); }
 
 // =============================================================================
-// 年份之后：两岸小花或 14 张照片 → 终场齐射 → 金柳落水 → 祝福
+// 年份之后：两岸小花或 照片 → 终场齐射 → 金柳落水 → 祝福
 // 全部按绝对爆点排定，升空时刻由爆点倒推。用自己的随机序列，不影响前段
 // =============================================================================
 const TINT = { gold: [1, 0.62, 0.2, 0], champagne: [1, 0.8, 0.52, 0.55], ice: [0.42, 0.68, 1, 0.82], rose: [1, 0.62, 0.46, 0.5] };
-// 每张照片的进入时刻：120 BPM，拍数 2、2、十一个 1、5
-const PIC_AT = (() => { const o = []; let b = 0; [2, 2, ...Array(11).fill(1), 5].forEach((n) => { o.push(Y_END + b * 0.5); b += n; }); return o; })();
 
 function makeShells(seed, script) {
   return withSeed(seed, () => {
-    const S = [], cues = [];
+    const S = [], sparse = [], cues = [];
     const star = (p, v, t0, life, g, kind, I, w, L, c) => S.push({ p, v, a: [t0, life, g, kind], b: [I, w, L, rng()], c });
     // kind：0 星、1 升空、2 垂柳、3 低空扇射
     const shell = ({ t, x, y, z = 0, R: rad = 9, n = 56, type = 'mum', c = 'gold', from = x * 0.92, rise = 0.8, I = 1 }) => {
       const at = new THREE.Vector3(x, y, z), base = new THREE.Vector3(from, 0.6, z), far = z < -25; cues.push({ t, x, y, z, rise, type, E: I * Math.sqrt(n / 60) * (rad / 10) * (far ? 0.5 : 1) });
       for (let i = 0; i < 3; i++) star(base.clone(), at.clone().sub(base).add(new THREE.Vector3(gauss() * 0.3, gauss() * 0.3, 0)), t - rise, rise, 0, 1, (i ? 0.16 : 0.42) * (far ? 0.6 : 1), i ? 0.06 : 0.11, 12 * rise / at.distanceTo(base), TINT.gold);
+      sparse.push(...S.slice(-3));  // 保留每一朵的全部升空线
       for (let i = 0; i < n; i++) {
         const h = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + seed, m = Math.sqrt(1 - h * h), d = new THREE.Vector3(m * Math.cos(a) + gauss() * 0.04, m * Math.sin(a) + gauss() * 0.04, h);
         if (type === 'willow') { d.y = d.y * 0.7 + 0.34; star(at.clone(), d.multiplyScalar(rad * 3 * R(0.72, 1.06)), t + R(0, 0.05), R(2.6, 3.9), R(1.25, 2.0), 2, R(0.4, 0.95) * I, R(0.1, 0.16), R(0.9, 1.5), TINT.gold); }
         else { if (type === 'ring') { const b = i * TAU / n; d.set(Math.cos(b), Math.sin(b) * 0.9, gauss() * 0.12); } star(at.clone(), d.multiplyScalar(rad * 3 * (type === 'peony' && i % 3 === 0 ? R(0.5, 0.62) : R(0.92, 1.05))), t, R(0.95, 1.5) * (type === 'peony' ? 1.3 : 1.12), 0.6, 0, R(0.5, 1) * I * (far ? 0.75 : 1), R(0.1, 0.17) * (far ? 1.25 : 1), type === 'peony' ? 0.3 : 0.42, TINT[c]); }
+        // 每朵独立抽样，不改变完整档顺序或随机序列。
+        if (far ? i % 2 === 0 : i % 4 !== 3) sparse.push(S.at(-1));
       }
     };
     const fan = ({ t, x, z = 0, H = 26, n = 9, spread = 34, lean = 0, I = 1 }) => {
       cues.push({ t, x, y: 8, z, rise: 0, type: 'fan', E: 0.35 * I });
       for (let i = 0; i < n; i++) { const a = (lean + (n > 1 ? (i / (n - 1) - 0.5) * 2 * spread : 0) + gauss() * 1.5) * DEG, k = H * (1 - 0.18 * Math.abs(i / (n - 1) - 0.5)) * R(0.92, 1.05) * 3.6; star(new THREE.Vector3(x + gauss() * 0.3, 0.8, z), new THREE.Vector3(Math.sin(a) * k, Math.cos(a) * k, gauss() * 4), t + Math.abs(i - (n - 1) / 2) * 0.018, R(1.05, 1.5), 0.9, 3, R(0.6, 1) * I, R(0.13, 0.2), R(0.42, 0.62), i % 2 ? TINT.gold : TINT.champagne); }
+      sparse.push(...S.slice(-n));  // 扇射本身只有几束
     };
     script(shell, fan);
-    const g = stripGeo(16, S.length);
-    attr(g, 'aP', S.length, (i) => S[i].p.toArray(), 3, true); attr(g, 'aV', S.length, (i) => S[i].v.toArray(), 3, true); attr(g, 'aA', S.length, (i) => S[i].a, 4, true); attr(g, 'aB', S.length, (i) => S[i].b, 4, true); attr(g, 'aC', S.length, (i) => S[i].c, 4, true);
-    const mesh = new THREE.Mesh(g, shellMat); mesh.frustumCulled = false; mesh.visible = false; fx.add(mesh);
-    return { mesh, cues: cues.sort((a, b) => a.t - b.t), n: S.length, from: Math.min(...S.map((s) => s.a[0])), to: Math.max(...S.map((s) => s.a[0] + s.a[1])) + 1.6 };
+    function geometry(items) {
+      const g = stripGeo(16, items.length);
+      g.instanceCount = items.length;
+      attr(g, 'aP', items.length, (i) => items[i].p.toArray(), 3, true);
+      attr(g, 'aV', items.length, (i) => items[i].v.toArray(), 3, true);
+      attr(g, 'aA', items.length, (i) => items[i].a, 4, true);
+      attr(g, 'aB', items.length, (i) => items[i].b, 4, true);
+      attr(g, 'aC', items.length, (i) => items[i].c, 4, true);
+      return g;
+    }
+    const full = geometry(S), low = geometry(sparse);
+    const mesh = new THREE.Mesh(full, shellMat); mesh.frustumCulled = false; mesh.visible = false; fx.add(mesh);
+    const dispose = () => { fx.remove(mesh); full.dispose(); low.dispose(); };
+    return { mesh, full, low, dispose, cues: cues.sort((a, b) => a.t - b.t), n: S.length, from: Math.min(...S.map((s) => s.a[0])), to: Math.max(...S.map((s) => s.a[0] + s.a[1])) + 1.6 };
   });
 }
 const shellMat = new THREE.ShaderMaterial({ uniforms: U, ...additive, side: THREE.DoubleSide,
@@ -976,7 +1011,7 @@ const shellMat = new THREE.ShaderMaterial({ uniforms: U, ...additive, side: THRE
       vec3 o = col * vI * exp(-vX * vX * 5.) * mix(1., mix(.3 + 1.5 * g * g, (.1 + 2.6 * g * g) * (.4 + 1.2 * tw), vK), smoothstep(.03, .35, vD)); if (!(o.r > 0. && o.r < 500.)) discard; gl_FragColor = vec4(o, 1.); }` });
 
 // 无图：两岸小花远近呼应、交叉升空、短暂回落，再向中央收拢
-const reply = makeShells(20270104, (shell, fan) => {
+function banks(shell, fan) {
   const go = (rows) => rows.forEach(([t, x, y, z, R, type, c, from]) => shell({ t, x, y, z, R, type, c, n: type === 'willow' ? 84 : R > 11 ? 72 : 52, from: from ?? x * 0.92, rise: from === undefined ? 0.8 : 1.1 }));
   // 起问：左远右近，一岸一答
   go([[5.4, -50, 36, -42, 12, 'mum', 'ice'], [5.75, 41, 33, 6, 13, 'mum', 'gold'], [6.3, -33, 41, 2, 13, 'peony', 'champagne'], [6.65, 58, 42, -44, 12, 'mum', 'ice'], [7.0, -62, 30, -20, 11, 'mum', 'gold']]);
@@ -991,24 +1026,37 @@ const reply = makeShells(20270104, (shell, fan) => {
   go([[12.55, -16, 32, -62, 9, 'mum', 'ice'], [12.95, 34, 35, -62, 9, 'mum', 'ice']]);
   // 再起：从两岸一对一对收向中央
   [[13.4, 60, 31], [13.75, 47, 36], [14.1, 34, 40], [14.45, 20, 44]].forEach(([t, x, y], i) => [-1, 1].forEach((sd) => shell({ t: t + (sd > 0 ? 0.13 : 0), x: sd * x, y, z: i % 2 ? -22 : 4, R: 12 + i * 0.5, n: 62, type: i % 2 ? 'mum' : 'peony', c: ['gold', 'ice', 'champagne', 'gold'][i] })));
-});
-// 14 图：每次换图，侧后方同刻绽开一朵
-const beside = makeShells(20270105, (shell) => {
-  PIC_AT.forEach((t, i) => { const sd = i % 2 ? 1 : -1, last = i === 13; shell({ t, x: sd * (50 + (i * 5) % 9), y: 27 + (i * 7) % 17, z: i % 3 ? -14 : -34, R: last ? 14 : 12, n: last ? 84 : 58, c: ['gold', 'champagne', 'ice'][i % 3], type: last ? 'willow' : 'mum', rise: 0.75 }); if (last) shell({ t, x: -sd * 53, y: 38, z: -16, R: 14, n: 84, type: 'willow', rise: 0.75 }); });
-  shell({ t: 13.75, x: -62, y: 33, z: -50, R: 8, n: 40, c: 'ice' }); shell({ t: 14.35, x: 63, y: 37, z: -50, R: 8, n: 40, c: 'champagne' });
+}
+// 照片较少时，先放两岸烟花，第一张起改为逐张侧花。
+const makeReply = (until) => makeShells(20270104, (shell, fan) =>
+  banks((o) => { if (o.t < until) shell(o); }, (o) => { if (o.t < until) fan(o); }));
+const makeBeside = () => makeShells(20270105, (shell) => {
+  timeline.times.forEach((t, i) => { const sd = i % 2 ? 1 : -1, last = i === timeline.times.length - 1; shell({ t, x: sd * (50 + (i * 5) % 9), y: 27 + (i * 7) % 17, z: i % 3 ? -14 : -34, R: last ? 14 : 12, n: last ? 84 : 58, c: ['gold', 'champagne', 'ice'][i % 3], type: last ? 'willow' : 'mum', rise: 0.75 }); if (last) shell({ t, x: -sd * 53, y: 38, z: -16, R: 14, n: 84, type: 'willow', rise: 0.75 }); });
+  shell({ t: timeline.volley - 1.25, x: -62, y: 33, z: -50, R: 8, n: 40, c: 'ice' }); shell({ t: timeline.volley - 0.65, x: 63, y: 37, z: -50, R: 8, n: 40, c: 'champagne' });
 });
 // 齐射：低空扇射、中景牡丹、高空垂柳，依次从两岸推向中央
 const FAN_X = Array.from({ length: 7 }, (_, i) => 63 - i * 8.6);
-const volley = makeShells(20270106, (shell, fan) => {
+const makeVolley = () => makeShells(20270106, (shell, fan) => {
   const pair = (t, x, o) => [-1, 1].forEach((sd) => shell({ ...o, t: t + (sd > 0 ? 0.1 : 0), x: sd * x }));
-  FAN_X.forEach((x, i) => [-1, 1].forEach((sd) => fan({ t: 15.2 + i * 0.27 + (sd > 0 ? 0.07 : 0), x: sd * x, z: (i % 3 - 1) * 7, H: 27 + i * 1.4, n: 11, lean: -sd * 8 })));
-  for (let j = 0; j < 7; j++) pair(15.85 + j * 0.31, 58 - j * 7.8, { y: 27 + ((j * 5) % 13), z: j % 2 ? -34 : 5, R: j % 2 ? 13.5 : 14.5, n: 84, type: 'peony', c: ['champagne', 'ice', 'gold', 'ice', 'rose', 'champagne', 'gold'][j], rise: 0.65 });
-  [[16.5, 74, 36], [17.2, 46, 44], [17.9, 20, 38]].forEach(([t, x, y]) => pair(t, x, { y, z: -66, R: 12, n: 48, c: 'ice', rise: 0.8 }));
-  pair(16.75, 45, { y: 43, z: -18, R: 17, n: 112, type: 'willow', rise: 0.95 }); pair(17.4, 24, { y: 45.5, z: -8, R: 17, n: 118, type: 'willow', rise: 0.95 });
-  [0, 1, 2, 3, 4, 5, 6].forEach((k) => [-1, 1].forEach((sd) => fan({ t: 17.7 + (6 - k) * 0.09, x: sd * FAN_X[k], z: 5, H: 24, n: 7, spread: 26, I: 0.85 })));
-  shell({ t: 18.1, x: 0, y: 45.5, z: 0, R: 20, n: 230, type: 'willow', rise: 1.05, I: 1.15 });
-  pair(18.45, 62, { y: 39, z: -14, R: 16, n: 100, type: 'willow', rise: 0.95 }); pair(18.8, 33, { y: 43, z: -26, R: 17, n: 104, type: 'willow', rise: 0.95 });
+  FAN_X.forEach((x, i) => [-1, 1].forEach((sd) => fan({ t: timeline.volley + 0.2 + i * 0.27 + (sd > 0 ? 0.07 : 0), x: sd * x, z: (i % 3 - 1) * 7, H: 27 + i * 1.4, n: 11, lean: -sd * 8 })));
+  for (let j = 0; j < 7; j++) pair(timeline.volley + 0.85 + j * 0.31, 58 - j * 7.8, { y: 27 + ((j * 5) % 13), z: j % 2 ? -34 : 5, R: j % 2 ? 13.5 : 14.5, n: 84, type: 'peony', c: ['champagne', 'ice', 'gold', 'ice', 'rose', 'champagne', 'gold'][j], rise: 0.65 });
+  [[timeline.volley + 1.5, 74, 36], [timeline.volley + 2.2, 46, 44], [timeline.volley + 2.9, 20, 38]].forEach(([t, x, y]) => pair(t, x, { y, z: -66, R: 12, n: 48, c: 'ice', rise: 0.8 }));
+  pair(timeline.volley + 1.75, 45, { y: 43, z: -18, R: 17, n: 112, type: 'willow', rise: 0.95 }); pair(timeline.volley + 2.4, 24, { y: 45.5, z: -8, R: 17, n: 118, type: 'willow', rise: 0.95 });
+  [0, 1, 2, 3, 4, 5, 6].forEach((k) => [-1, 1].forEach((sd) => fan({ t: timeline.volley + 2.7 + (6 - k) * 0.09, x: sd * FAN_X[k], z: 5, H: 24, n: 7, spread: 26, I: 0.85 })));
+  shell({ t: timeline.volley + 3.1, x: 0, y: 45.5, z: 0, R: 20, n: 230, type: 'willow', rise: 1.05, I: 1.15 });
+  pair(timeline.volley + 3.45, 62, { y: 39, z: -14, R: 16, n: 100, type: 'willow', rise: 0.95 }); pair(timeline.volley + 3.8, 33, { y: 43, z: -26, R: 17, n: 104, type: 'willow', rise: 0.95 });
 });
+let reply, beside, volley, groups = [], cues = [];
+function arrange(next) {
+  groups.forEach((g) => g.dispose());
+  timeline = next;
+  const first = next.times[0] ?? next.volley;
+  reply = first > Y_END ? makeReply(first) : null;
+  beside = next.times.length ? makeBeside() : null;
+  volley = makeVolley();
+  groups = [reply, beside, volley].filter(Boolean);
+  cues = groups.flatMap((g) => g.cues);
+}
 
 // ---- 照片：完整显示、保持比例。清晰的一份画在成片上，另留一份暗的给光晕与水面倒影
 const pics = { list: null };                                   // [{ tex, ar, lift }]，由界面载入
@@ -1027,7 +1075,7 @@ const picMat = new THREE.ShaderMaterial({ uniforms: picU, transparent: true, dep
       float ar = uBox.x / uBox.y, side = uPic.z > 0. ? vUv.x : 1. - vUv.x, e = rim(vUv, ar);
       vec3 c = pow(texture2D(tPic, vUv).rgb, vec3(uLift));
       float lit = uPic.y > .5 ? smoothstep(0., 1., uPic.x / .3 * 1.7 - (1. - side) * .7) : 1.;
-      c *= mix(.2, 1., lit);
+      c *= mix(.9, 1., lit);
       vec3 warm = vec3(1., .80, .50); c += warm * (1. - c) * exp(-uPic.x * 7.5) * (.07 + .42 * smoothstep(.17, 0., e)) * (.3 + .7 * side);   // 边缘短暂染上火光，随即恢复自然色
       float go = leave(vUv, ar), a = uPic.w > 0. ? 1. - smoothstep(go - .05, go, uPic.w) : 1.;
       c += vec3(1., .62, .22) * smoothstep(go - .13, go - .03, uPic.w) * smoothstep(0., .1, uPic.w) * .9;
@@ -1036,7 +1084,7 @@ const picMat = new THREE.ShaderMaterial({ uniforms: picU, transparent: true, dep
 const picGlowMat = new THREE.ShaderMaterial({ uniforms: picU, ...additive, side: THREE.DoubleSide,
   vertexShader: COMMON + 'uniform vec4 uBox; uniform vec3 uUp; varying vec2 vUv; varying float vV; void main(){ vUv = uv; float v; vec3 w = place(vec3(position.x * uBox.x, uBox.z, uBox.w) + uUp * position.y * uBox.y, v); vV = v; gl_Position = uVP * vec4(w, 1.); }',
   fragmentShader: COMMON + `varying vec2 vUv; varying float vV; uniform sampler2D tPic; uniform vec4 uPic, uBox; ${DISSOLVE}
-    void main(){ float go = leave(vUv, uBox.x / uBox.y), a = uPic.w > 0. ? 1. - smoothstep(go - .05, go, uPic.w) : 1., lit = uPic.y > .5 ? mix(.2, 1., smoothstep(0., .3, uPic.x)) : 1.; vec3 c = texture2D(tPic, vUv, 2.).rgb; c = c * c; gl_FragColor = vec4(c * a * lit * vV * (uMirror > .5 ? .42 : .14), 1.); }` });
+    void main(){ float go = leave(vUv, uBox.x / uBox.y), a = uPic.w > 0. ? 1. - smoothstep(go - .05, go, uPic.w) : 1., lit = uPic.y > .5 ? mix(.9, 1., smoothstep(0., .3, uPic.x)) : 1.; vec3 c = texture2D(tPic, vUv, 2.).rgb; c = c * c; gl_FragColor = vec4(c * a * lit * vV * (uMirror > .5 ? .42 : .14), 1.); }` });
 const picGlow = new THREE.Mesh(picPlane, picGlowMat); picGlow.frustumCulled = false; picGlow.visible = false; fx.add(picGlow);
 // 尾图化成的星尘：带着照片的颜色飘向水面的发射线
 const dust = (() => {
@@ -1054,7 +1102,7 @@ const dust = (() => {
 })();
 function setPic(i, t) {
   const p = pics.list[i], w = Math.min(BOX.w, BOX.h * p.ar); picU.tPic.value = p.tex; picU.uLift.value = p.lift; picU.uBox.value.set(w, w / p.ar, BOX.y, BOX.z);
-  picU.uPic.value.set(Math.max(0, t - PIC_AT[i]), i < 2 || i === 13 ? 1 : 0, i % 2 ? 1 : -1, Math.max(0, t - VOLLEY));
+  picU.uPic.value.set(Math.max(0, t - timeline.times[i]), timeline.beats[i] > 1 ? 1 : 0, i % 2 ? 1 : -1, Math.max(0, t - timeline.volley));
 }
 
 // ---- 祝福：先排成贴图，字号固定。界面预览与演出用的是同一张
@@ -1082,18 +1130,30 @@ textGlow.frustumCulled = false; textGlow.visible = false; fx.add(textGlow);
 const postScene = new THREE.Scene(), picMesh = new THREE.Mesh(picPlane, picMat), textMesh = new THREE.Mesh(picPlane, textMat); [picMesh, textMesh].forEach((m) => { m.frustumCulled = false; m.visible = false; postScene.add(m); });
 function post() { if (picMesh.visible || textMesh.visible) { renderer.setRenderTarget(null); renderer.render(postScene, cam); } }
 
-const lateAll = [reply.mesh, beside.mesh, volley.mesh, picGlow, dust, textGlow, picMesh, textMesh];
-function lateOff() { lateAll.forEach((m) => { m.visible = false; }); U.uFall.value = 0; ribbonMesh.visible = headMesh.visible = emberMesh.visible = true; }
-let thin = false;                                               // 最低画质档：先减远景密度
+const lateAll = [picGlow, dust, textGlow, picMesh, textMesh];
+function lateOff() {
+  groups.forEach((g) => { g.mesh.visible = false; });
+  lateAll.forEach((m) => { m.visible = false; });
+  U.uFall.value = 0; ribbonMesh.visible = headMesh.visible = emberMesh.visible = true;
+}
+let thin = false;
 function late(t) {
-  lateOff(); picU.uUp.value.set(0, 1, 0).applyQuaternion(cam.quaternion); const inter = pics.list ? beside : reply, on = (m) => t > m.from && t < m.to;
-  inter.mesh.visible = on(inter); volley.mesh.visible = on(volley); [inter, volley].forEach((m) => { m.mesh.geometry.instanceCount = thin ? Math.floor(m.n * 0.72) : m.n; });
-  if (t <= Y_END) return;
+  const { times, volley: VOLLEY, fall: FALL, wish: WISH } = timeline;
+  lateOff(); picU.uUp.value.set(0, 1, 0).applyQuaternion(cam.quaternion);
+  for (const g of groups) {
+    g.mesh.visible = t > g.from && t < g.to;
+    g.mesh.geometry = thin ? g.low : g.full;
+  }
+  if (t < Y_END) return;
   U.uFall.value = (t - Y_END) * (pics.list ? 2.3 : 1); ribbonMesh.visible = t < 9; headMesh.visible = t < Y_END + 1.4; emberMesh.visible = false;
-  if (pics.list && t < VOLLEY + 2.4) { let i = 13; while (i && PIC_AT[i] > t + 1e-6) i--; setPic(i, t); picGlow.visible = picMesh.visible = t < VOLLEY + 0.9; dust.visible = t > VOLLEY; }
-  textU.uShow.value = smooth(22, 22.95, t); textGlow.visible = textMesh.visible = t > 22;
+  if (pics.list && t >= times[0] && t < VOLLEY + 2.4) {
+    let i = times.length - 1;
+    while (i && times[i] > t + 1e-6) i--;
+    setPic(i, t); picGlow.visible = picMesh.visible = t < VOLLEY + 0.9; dust.visible = t > VOLLEY;
+  }
+  textU.uShow.value = smooth(WISH - 1, WISH - 0.05, t); textGlow.visible = textMesh.visible = t > WISH - 1;
   // 天空与水面的受光跟着爆点走：每朵只轻轻抬亮，叠加后仍有上限
-  let g = 0, x = 0, y = 0; for (const c of [...inter.cues, ...volley.cues]) { const a = t - c.t; if (a < 0 || a > 4) continue; const e = c.E * (1 - Math.exp(-a * 7)) * Math.exp(-a * (c.type === 'willow' ? 0.8 : 1.7)); g += e; x += c.x * e; y += c.y * e; }
+  let g = 0, x = 0, y = 0; for (const c of cues) { const a = t - c.t; if (a < 0 || a > 4) continue; const e = c.E * (1 - Math.exp(-a * 7)) * Math.exp(-a * (c.type === 'willow' ? 0.8 : 1.7)); g += e; x += c.x * e; y += c.y * e; }
   const k = smooth(Y_END, Y_END + 1.2, t), end = smooth(FALL + 0.6, FALL + 2.6, t); skyU.uGlow.value = lerp(skyU.uGlow.value, 0.52 * (1 - Math.exp(-g * 0.17)), k) * (1 - end) + 0.1 * end;
   skyU.uLit.value.set(lerp(skyU.uLit.value.x, clamp(x / (g + 1.2), -30, 30), k) * (1 - end) + PALM.x * end, lerp(skyU.uLit.value.y, (y + 34 * 0.8) / (g + 0.8), k) * (1 - end) + PALM.y * end);
   skyU.uSmoke.value = lerp(skyU.uSmoke.value, 0.35 + 0.5 * smooth(VOLLEY + 0.6, VOLLEY + 3, t), k) * (1 - 0.85 * end);
@@ -1129,16 +1189,17 @@ function planAfter() {
   const P = [{ s: 0, v: 'main', g: 0.95 }, { s: 0.02, v: 'boom', g: 0.45, rate: 0.8 }, { s: 0.45, v: 'crackle', g: 0.16 }, { s: 1.5, v: 'sparkle', g: 0.3 }, { s: 1.98, v: 'bell', g: 0.16, rate: 1.5 }];
   const add = (list, soft) => list.forEach((c) => {
     const s = c.t - T0, pan = clamp(c.x / 70, -0.85, 0.85), dist = c.z < -25, rate = 0.88 + ((c.t * 7.31) % 1) * 0.26;
-    if (c.type === 'fan') { if (c.x > 0 || c.t > 17.6) P.push({ s, v: 'lift', g: 0.34, pan, rate }); return; }
+    if (c.type === 'fan') { if (c.x > 0 || c.t > timeline.volley + 2.6) P.push({ s, v: 'lift', g: 0.34, pan, rate }); return; }
     if (soft) { P.push({ s, v: 'far', g: 0.34, pan, rate: rate * 1.15 }); if (c.type === 'willow') P.push({ s: s + 0.5, v: 'crackle', g: 0.05, pan }); return; }
     P.push({ s: s - c.rise, v: 'rise', g: dist ? 0.05 : 0.1, pan: pan * 0.8, rate: 1 / c.rise });
     P.push({ s, v: dist ? 'far' : c.type === 'willow' ? 'boom' : 'pop', g: dist ? 0.36 : c.type === 'willow' ? 0.5 : 0.4, pan, rate }); if (c.type === 'willow') P.push({ s: s + 0.4, v: 'crackle', g: 0.13, pan, rate: 0.9 });
   });
-  add((pics.list ? beside : reply).cues, !!pics.list);
-  if (pics.list) PIC_AT.forEach((t, i) => P.push({ s: t - T0, v: 'ember', g: 0.16, pan: i % 2 ? 0.4 : -0.4 }));
-  add(volley.cues, false); P.push({ s: 18.1 - T0, v: 'main', g: 0.55, rate: 1.12 });
-  P.push({ s: FALL - T0 - 0.8, v: 'water', g: 0.5 }); [20.4, 20.9, 21.5, 21.8, 22.6, 23.5, 24.3].forEach((t, i) => P.push({ s: t - T0, v: 'ember', g: 0.2 - i * 0.015, pan: Math.sin(i * 2.4) * 0.5 }));
-  P.push({ s: 22.05 - T0, v: 'bell', g: 0.12, rate: 0.5 });
+  if (reply) add(reply.cues, false);
+  if (beside) add(beside.cues, true);
+  timeline.times.forEach((t, i) => P.push({ s: t - T0, v: 'ember', g: 0.16, pan: i % 2 ? 0.4 : -0.4 }));
+  add(volley.cues, false); P.push({ s: timeline.volley + 3.1 - T0, v: 'main', g: 0.55, rate: 1.12 });
+  P.push({ s: timeline.fall - T0 - 0.8, v: 'water', g: 0.5 }); [0.4, 0.9, 1.5, 1.8, 2.6, 3.5, 4.3].forEach((t, i) => P.push({ s: timeline.fall + t - T0, v: 'ember', g: 0.2 - i * 0.015, pan: Math.sin(i * 2.4) * 0.5 }));
+  P.push({ s: timeline.wish - 0.95 - T0, v: 'bell', g: 0.12, rate: 0.5 });
   return P;
 }
 // 自动版前 6 秒；真人版由实际动作触发同样的声音
@@ -1160,7 +1221,7 @@ const snd = {
       if (!this.ctx) { this.ctx = new AC({ latencyHint: 'interactive' }); this.out = this.graph(this.ctx); this.buf = this.load(this.ctx); }
       await Promise.race([this.ctx.resume(), new Promise((ok) => setTimeout(ok, 500))]);
     } catch { return (this.ok = false); }
-    return (this.ok = this.ctx.state === 'running');
+    return (this.ok = this.ctx?.state === 'running');
   },
   put(ctx, out, buf, list, at, keep) {
     for (const p of list) { const when = at + p.s; if (when < (ctx.currentTime || 0) - 0.02) continue; const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = buf[p.v]; n.playbackRate.value = p.rate || 1; g.gain.value = p.g; n.connect(g); let last = g; if (p.pan && ctx.createStereoPanner) { const q = ctx.createStereoPanner(); q.pan.value = p.pan; g.connect(q); last = q; } last.connect(out); n.start(Math.max(0, when)); if (keep) { keep.add(n); n.onended = () => { keep.delete(n); try { last.disconnect(); } catch {} }; } }
@@ -1393,9 +1454,9 @@ function fit() {
   setSize(Math.max(2, Math.round((w * cap * scale) / 2) * 2), Math.max(2, Math.round((h * cap * scale) / 2) * 2));
 }
 // 选档时压上两处最重的画面：主花高峰与终场齐射，取较慢的一处
-const PEAK = 17.95;
+const peak = () => timeline.volley + 2.95;
 const probeAt = (t, full) => { const gl = renderer.getContext(), a = performance.now(); act3 = full; renderAt(t); renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - a; };
-const probe = () => Math.max(probeAt(T0 + 1.15, false), probeAt(PEAK, true));
+const probe = () => Math.max(probeAt(T0 + 1.15, false), probeAt(peak(), true));
 const STEPS = [[1, false], [0.75, false], [0.55, false], [0.55, true]];
 function calibrate() { presetHand(); for ([scale, thin] of STEPS) { fit(); probe(); probe(); if (Math.min(probe(), probe(), probe()) < 13) break; } }
 async function calibrateLive() {                              // 相机识别、主花与齐射叠加，按中位耗时选档
@@ -1403,31 +1464,78 @@ async function calibrateLive() {                              // 相机识别、
   for ([scale, thin] of STEPS) { fit(); const ms = []; for (let i = 0; i < 6; i++) { await new Promise((ok) => setTimeout(ok, 12)); await eye.pump(); ms.push(probe()); } if (ms.sort((a, b) => a - b)[2] < 12) break; }
 }
 // 预热：把照片、文字和每一段首次用到的特效先上显卡，演出中不再临时准备
-function warm() { act3 = true; (pics.list || []).forEach((p) => renderer.initTexture(p.tex)); if (wish.tex) renderer.initTexture(wish.tex); [Y_END + 0.1, PIC_AT[13] + 0.2, VOLLEY + 0.4, PEAK, 21, WISH].forEach((t) => probeAt(t, true)); }
+function warm() { act3 = true; (pics.list || []).forEach((p) => renderer.initTexture(p.tex)); if (wish.tex) renderer.initTexture(wish.tex); [Y_END + 0.1, (timeline.times.at(-1) ?? Y_END) + 0.2, timeline.volley + 0.4, peak(), timeline.fall + 1, timeline.wish].forEach((t) => probeAt(t, true)); }
 
 // =============================================================================
 // 演出内容：照片与祝福，真人和自动共用。只留在本次会话的内存里
 // =============================================================================
 const album = { state: 'none', token: 0 };
-const drop = () => { (pics.list || []).forEach((p) => p.tex.dispose()); pics.list = null; $('thumbs').replaceChildren(); };
-function sayAlbum(state, msg) { album.state = state; $('picMsg').textContent = msg; $('picMsg').classList.toggle('bad', state === 'bad'); show('noPics', state !== 'none'); $('pickPics').textContent = state === 'none' ? '选择 14 张照片' : '重新选择'; gate(); }
-function noPhotos() { album.token++; drop(); $('files').value = ''; sayAlbum('none', '不用照片。这一段由两岸烟花接续。'); }
+function drop() {
+  album.token++;
+  picU.tPic.value = null;
+  for (const p of pics.list || []) { p.tex.dispose(); p.tex.image = null; }
+  pics.list = null;
+  $('files').value = '';
+  $('thumbs').replaceChildren();
+}
+function updatePace() {
+  const n = pics.list?.length || 0, memory = n >= 7 && $('memory').checked;
+  const next = score(n, memory);
+  if (!volley || n !== timeline.times.length || next.name !== timeline.name) arrange(next);
+  const auto = AUTO.burst + next.end, liveTime = '手势倒数 + 点火后 ' + (next.end - T0) + ' 秒';
+  const parts = [];
+  if (next.times[0] > Y_END) parts.push('先看 ' + (next.times[0] - Y_END) + ' 秒烟花');
+  for (let i = 0; i < n - 1;) {
+    let j = i + 1;
+    while (j < n - 1 && next.beats[j] === next.beats[i]) j++;
+    parts.push('第 ' + (i + 1) + (j > i + 1 ? '–' + j + ' 张各 ' : ' 张 ') + next.beats[i] / 2 + ' 秒');
+    i = j;
+  }
+  if (n) parts.push('尾图 ' + next.beats.at(-1) / 2 + ' 秒');
+  $('shortName').textContent = n >= 9 ? '30 秒快闪（最短 0.5 秒）' : '标准';
+  $('timing').textContent = [next.name, ...parts, '自动 ' + auto + ' 秒', liveTime].join(' · ');
+  $('sPics').textContent = (n ? n + ' 张 · ' : '') + next.name + ' · ' + liveTime;
+  $('goAuto').textContent = '自动预览 ' + auto + ' 秒';
+  $('prepAuto').textContent = '改看自动预览 ' + auto + ' 秒';
+}
+$('pace').onchange = updatePace;
+function sayAlbum(state, msg) {
+  album.state = state;
+  $('picMsg').textContent = msg;
+  $('picMsg').classList.toggle('bad', state === 'bad');
+  show('noPics', state !== 'none');
+  $('pickPics').textContent = state === 'none' ? '选择照片' : '重新选择';
+  const n = pics.list?.length || 0;
+  $('memory').checked = n >= 9;
+  $('short').checked = n < 9;
+  show('pace', n >= 7);
+  show('timing', state === 'ready' || state === 'none');
+  updatePace();
+  gate();
+}
+function noPhotos() { drop(); sayAlbum('none', '当前 0 张'); }
 async function pickPhotos(files) {
-  const token = ++album.token, list = [...files].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true })); if (!list.length) return; drop();
-  if (list.length !== 14) return sayAlbum('bad', `选了 ${list.length} 张，需要正好 14 张。请重新选择，或改为不用照片。`);
+  const list = [...files].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
+  if (!list.length) return;
+  drop();
+  const token = album.token;
+  if (list.length > 14) return sayAlbum('bad', '选了 ' + list.length + ' 张，最多 14 张。请重新选择，或改为不用照片。');
   sayAlbum('loading', '正在读取照片。'); const out = [], fail = [];
   for (const f of list) {
+    let b;
     try {
-      const b = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(b.width * k)), height: Math.max(1, Math.round(b.height * k)) }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); b.close();
+      b = await createImageBitmap(f);
+      if (token !== album.token) return;
+      const k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(b.width * k)), height: Math.max(1, Math.round(b.height * k)) }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
       const s = Object.assign(document.createElement('canvas'), { width: 24, height: 24 }), q = s.getContext('2d'); q.drawImage(c, 0, 0, 24, 24); const d = q.getImageData(0, 0, 24, 24).data; let m = 0; for (let i = 0; i < d.length; i += 4) m += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; m = clamp(m / 576 / 255, 0.02, 1);
       out.push({ c, ar: c.width / c.height, lift: m < 0.3 ? clamp(Math.log(Math.min(0.3, m * 1.7)) / Math.log(m), 0.6, 1) : 1 });                 // 偏暗的照片只提亮中间调，保住主体
-    } catch { fail.push(f.name); }
+    } catch { fail.push(f.name); } finally { b?.close(); }
     if (token !== album.token) return;
   }
   if (fail.length) return sayAlbum('bad', `有 ${fail.length} 张打不开：${fail.slice(0, 3).join('、')}${fail.length > 3 ? ' 等' : ''}。请换成 JPG 或 PNG 后重新选择，或改为不用照片。`);
   pics.list = out.map((p) => { const tex = new THREE.CanvasTexture(p.c); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; renderer.initTexture(tex); return { tex, ar: p.ar, lift: p.lift }; });
-  $('thumbs').replaceChildren(...out.map((p, i) => { const li = document.createElement('li'), t = document.createElement('canvas'), n = document.createElement('span'); t.height = 96; t.width = Math.round(96 * Math.min(1.8, p.ar)); const k = Math.min(t.width / p.c.width, 96 / p.c.height); t.getContext('2d').drawImage(p.c, (t.width - p.c.width * k) / 2, (96 - p.c.height * k) / 2, p.c.width * k, p.c.height * k); n.textContent = i === 13 ? '14 尾图' : i + 1; li.append(t, n); return li; }));
-  sayAlbum('ready', '14 张已就绪，按文件名排序，照下面的顺序出场。');
+  $('thumbs').replaceChildren(...out.map((p, i) => { const li = document.createElement('li'), t = document.createElement('canvas'), n = document.createElement('span'); t.height = 96; t.width = Math.round(96 * Math.min(1.8, p.ar)); const k = Math.min(t.width / p.c.width, 96 / p.c.height); t.getContext('2d').drawImage(p.c, (t.width - p.c.width * k) / 2, (96 - p.c.height * k) / 2, p.c.width * k, p.c.height * k); n.textContent = i === out.length - 1 ? out.length + ' 尾图' : i + 1; li.append(t, n); return li; }));
+  sayAlbum('ready', out.length + ' 张已就绪，按文件名顺序出场。');
 }
 let wishBad = '';
 function setWish() {
@@ -1491,7 +1599,7 @@ function renderLive(now) {
   if (live.litAt) {
     const t = T0 + reel.at(); calm = 1; renderAt(t, water, null);
     if (t > T0 + 3 && eye.stream) eye.release();                // 年份停稳后释放相机
-    if (t > SHOW_END + 1.5) { if (!ended) note('完整演完'); finish(); } return;
+    if (t > timeline.end + 1.5) { if (!ended) note('完整演完'); finish(); } return;
   }
   const paused = machine.paused || machine.gapFrom !== null || now - machine.lastAt > 300, on = live.lockAt ? smooth(0.2, 0.9, (now - live.lockAt) / 1000) : 0;
   live.dim = lerp(live.dim ?? 1, paused && live.lockAt ? 0.35 : 1, 0.15);
@@ -1522,21 +1630,36 @@ function finish() {
   if (ended) return; ended = true; document.documentElement.classList.remove('playing'); show('quit', false);
   $('again').textContent = mode === 'live' ? '再来一次，重新打开相机' : '再看一次'; $('other').textContent = mode === 'live' ? '看自动预览' : '开启相机，用手点火'; show('done', true);
 }
-function home() { eye.stop(); wake(false); snd.close(); act3 = false; lateOff(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); presetHand(); fit(); go('home'); if (reduced) renderAt(DUR + 1.6); $('wishView').isConnected && gate(); }
-// auto 为 30 秒完整演出；front（前 10 秒）与 clip（5 秒）是审看片段，不接后段、不出声
+function home() {
+  round++; eye.stop(); wake(false); snd.close(); act3 = false; lateOff();
+  live.after = null; live.litAt = 0; noPhotos();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  presetHand(); fit(); go('home'); if (reduced) renderAt(DUR + 1.6);
+}
+// auto 为完整演出，front 与 clip 是无声短片
 async function playPreset(m) {
-  if (m === 'auto' && !ready()) return; const turn = ++round; eye.stop(); snd.hush(); wake(m === 'auto'); if (m === 'auto') { await snd.unlock(); if (turn !== round) return; }
+  if (m === 'auto' && !ready()) return; const turn = ++round; eye.stop(); snd.hush(); wake(m === 'auto'); if (m === 'auto') { await snd.unlock(); if (turn !== round || !ready()) return; }
   calibrated || (calibrate(), calibrated = true); presetHand(); fit(); if (m === 'auto') warm(); presetHand(); act3 = m === 'auto'; go(m);
   if (act3) { const late0 = 0.12 + Math.min(0.12, snd.ctx?.outputLatency || 0), at = snd.ok ? snd.ctx.currentTime + 0.12 : 0; reel.begin(late0); snd.play([...planBefore(), ...planAfter()], at + 6); } else start = performance.now() + 60;
 }
 let round = 0;
 let calibrated = false, lockRef = null;
-async function wake(on) { try { if (on) lockRef = await navigator.wakeLock?.request('screen'); else { lockRef?.release(); lockRef = null; } } catch {} }
+let wakeToken = 0;
+async function wake(on) {
+  const token = ++wakeToken;
+  try {
+    lockRef?.release(); lockRef = null;
+    if (!on) return;
+    const lock = await navigator.wakeLock?.request('screen');
+    if (token === wakeToken) lockRef = lock;
+    else lock?.release();
+  } catch {}
+}
 const camWhy = (e) => ({ Insecure: '当前地址不能使用相机。请在电脑上用 localhost 或 HTTPS 地址打开，也可以直接看自动预览。', NotAllowedError: '相机没有获得授权。请在地址栏的网站权限里允许相机后重试，也可以直接看自动预览。', NotFoundError: '没有找到相机。接好后重试，也可以直接看自动预览。', NotReadableError: '相机正被其他程序占用。关掉它们后重试，也可以直接看自动预览。' }[e.name] || '相机没有打开。可以重试，也可以直接看自动预览。');
 async function prepare() {
-  if (!ready()) return; round++; snd.hush(); act3 = false; lateOff();
+  if (!ready()) return; round++; wake(false); eye.stop(); snd.hush(); act3 = false; lateOff();
   live.litAt = 0; presetHand(); fit(); go('prep'); $('begin').disabled = $('beginWin').disabled = true; show('retry', false); $('sCam').textContent = '等待授权'; $('sModel').textContent = eye.hands ? eye.model : '未加载'; live.prepHand = null; guide('请在浏览器弹出的提示里允许使用相机。'); drawBones(null, 4 / 3);
-  $('sPics').textContent = pics.list ? '14 张照片' : '不用照片'; $('sSound').textContent = '正在开启'; snd.unlock().then((ok) => { $('sSound').textContent = ok ? '基础音效，无配乐' : '不可用，本场静音'; });
+  $('sSound').textContent = '正在开启'; snd.unlock().then((ok) => { $('sSound').textContent = ok ? '基础音效，无配乐' : '不可用，本场静音'; });
   const fail = (s) => { if (live.litAt && mode === 'live') return eye.stop(); if (mode !== 'prep' && mode !== 'live') return; if (mode === 'live') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); go('prep'); } eye.stop(); wake(false); $('sCam').textContent = '已关闭'; $('sModel').textContent = '未运行'; $('begin').disabled = $('beginWin').disabled = true; guide(s, true); show('retry', true); };
   eye.onFail = fail; eye.onHand = onHand;
   try { if (!(await eye.openCamera())) return; } catch (e) { return fail(camWhy(e)); }
@@ -1571,7 +1694,7 @@ function frame(now) {
     renderAt(-2, now / 1000, { clock: 0, dust: [0, 0], tips: autoTips, stars: freeStarsOff, flowers: [], num: [0, 0, 0, 0], numAt: PALM, year: 0.55, glow: 0 });
   } else if (mode === 'still') return;
   else if (mode === 'live') renderLive(performance.now());
-  else if (mode === 'auto') { const t = Math.max(0, reel.at()); renderAuto(t); if (t > AUTO.burst + SHOW_END + 1.5) finish(); }
+  else if (mode === 'auto') { const t = Math.max(0, reel.at()); renderAuto(t); if (t > AUTO.burst + timeline.end + 1.5) finish(); }
   else { const t = Math.max(0, (now - start) / 1000); if (mode === 'front') renderAuto(t); else renderAt(t); if (t > (mode === 'front' ? 10.8 : DUR + 0.8)) finish(); }
 }
 const freeStarsOff = Array.from({ length: 5 }, () => ({ I: 0, at: (a, o) => o }));
@@ -1579,17 +1702,17 @@ const replay = () => { if (mode === 'live') prepare(); else playPreset(mode); };
 $('goLive').onclick = prepare; $('goAuto').onclick = $('prepAuto').onclick = () => playPreset('auto'); $('goClip').onclick = () => playPreset('clip'); $('goFront').onclick = () => playPreset('front'); $('pickPics').onclick = () => $('files').click(); $('files').onchange = (e) => pickPhotos(e.target.files); $('noPics').onclick = noPhotos; $('wish1').oninput = $('wish2').oninput = setWish; $('wishReset').onclick = () => { $('wish1').value = WISH0[0]; $('wish2').value = WISH0[1]; setWish(); }; $('prepBack').onclick = $('toHome').onclick = $('quit').onclick = home; $('retry').onclick = prepare;
 $('begin').onclick = () => begin(true); $('beginWin').onclick = () => begin(false); $('again').onclick = replay; $('other').onclick = () => (mode === 'live' ? playPreset('auto') : prepare());
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.code === 'Escape' && mode !== 'home' && mode !== 'still') home(); else if ((e.code === 'Space' || e.code === 'Enter') && ended && e.target.tagName !== 'BUTTON') { e.preventDefault(); replay(); } });
-document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; if (busy() && !ended) home(); else if (mode !== 'still') { fit(); } });
+document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; if (busy()) home(); else if (mode !== 'still') { fit(); } });
 let awakeT = 0; const stir = () => { document.documentElement.classList.add('awake'); clearTimeout(awakeT); awakeT = setTimeout(() => document.documentElement.classList.remove('awake'), 1800); };
 addEventListener('pointermove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) stir(); }); addEventListener('pointerdown', stir);
 addEventListener('resize', () => { if (busy() && !ended) return; fit(); if (mode === 'still') { act3 = qs.has('at'); renderAt(frozen); } else if (reduced && mode === 'home') renderAt(DUR + 1.6); });
 document.addEventListener('visibilitychange', () => {         // 切走再回来，演出从原处继续；真人倒数段则按失跟处理
   if (document.hidden) { hiddenAt = performance.now(); snd.ctx?.suspend().catch(() => {}); return; } const gap = performance.now() - hiddenAt; start += gap; reel.shift(gap / 1000); if (snd.ok) snd.ctx?.resume().catch(() => {}); if (live.litAt) live.litAt += gap; if (mode === 'live') wake(true);
 });
-addEventListener('pagehide', () => { eye.stop(); snd.close(); });
+addEventListener('pagehide', () => { home(); });
 
 let frozen = null;
-window.__show = { renderAt: (t) => { act3 = false; presetHand(); renderAt(t); }, renderAuto: (t, full = false) => { act3 = full; renderAuto(t); }, snd, reel, pics, pickPhotos, volley, reply, beside, PIC_AT, renderLive, renderer, rtMain, setSize, live, machine, eye, rounds, ignite: (d, k = 4 / 3) => { live.k = k; live.hand = d.chir > 0; live.round = live.round || { fire: 0, pause: 0 }; useHand(live.hand ? 1 : -1); ignite(d, performance.now()); }, draw: (t, full = false) => { act3 = full; renderAt(t); }, get time() { return mode === 'auto' ? reel.at() : mode === 'live' && live.litAt ? T0 + reel.at() : (performance.now() - start) / 1000; }, get mode() { return mode; }, get size() { return [W, H]; }, get scale() { return scale; }, get thin() { return thin; }, T0, DUR };
+window.__show = { renderAt: (t) => { act3 = false; presetHand(); renderAt(t); }, renderAuto: (t, full = false) => { act3 = full; renderAuto(t); }, snd, reel, pics, pickPhotos, get volley() { return volley; }, get reply() { return reply; }, get beside() { return beside; }, get PIC_AT() { return timeline.times; }, get timeline() { return timeline; }, score, renderLive, renderer, rtMain, setSize, live, machine, eye, rounds, ignite: (d, k = 4 / 3) => { live.k = k; live.hand = d.chir > 0; live.round = live.round || { fire: 0, pause: 0 }; useHand(live.hand ? 1 : -1); ignite(d, performance.now()); }, draw: (t, full = false) => { act3 = full; renderAt(t); }, get time() { return mode === 'auto' ? reel.at() : mode === 'live' && live.litAt ? T0 + reel.at() : (performance.now() - start) / 1000; }, get mode() { return mode; }, get size() { return [W, H]; }, get scale() { return scale; }, get thin() { return thin; }, T0, DUR };
 const from = qs.get('mode'); $('wish1').value = WISH0[0]; $('wish2').value = WISH0[1]; setWish(); noPhotos();
 const bakeOn = () => { if (mode === 'home' && snd.bake()) setTimeout(bakeOn, 60); else if (mode !== 'home') setTimeout(bakeOn, 1500); }; setTimeout(bakeOn, 700);   // 首页空闲时分批合成音效
 if (qs.has('t') || qs.has('at')) { mode = 'still'; fit(); frozen = qs.has('t') ? parseFloat(qs.get('t')) || 0 : (parseFloat(qs.get('at')) || 0) - AUTO.burst; qs.has('t') ? __show.renderAt(frozen) : __show.renderAuto(frozen + AUTO.burst, true); }
