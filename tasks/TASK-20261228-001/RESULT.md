@@ -1,8 +1,16 @@
-# RESULT｜TASK-20261228-001 · 第一阶段 5 秒视觉样片
+# RESULT｜TASK-20261228-001 · 一掌新年 · 2027
+
+## 2026-12-28 · 用户正式验收第一阶段并授权第二阶段
+
+**第一阶段已正式通过，视觉基线冻结。** 用户确认接受新版，V1–V5 与五项视觉优化的结论保留。基线为 [实现 5e6de0dd](https://github.com/xifeng12/starlight-christmas-tree/blob/5e6de0ddc33767674aef6c9f3aa43f42c124e3cd/fireworks_2027.html)、[5 秒样片 732d8330](https://github.com/xifeng12/starlight-christmas-tree/blob/732d83308b920f2c434d440e9c6d8e3ac250212e/tasks/TASK-20261228-001/preview-5s.mp4) 和 [复核 2b53d7bc](https://github.com/xifeng12/starlight-christmas-tree/blob/2b53d7bc66b18420a946eec8954fd98feb5c4815/tasks/TASK-20261228-001/RESULT.md)。不再等待首阶段审看，不重做已通过且未受影响的验证。
+
+**第二阶段已授权，待本地执行。** 继续 [Issue #6](https://github.com/xifeng12/starlight-christmas-tree/issues/6) 与 `codex/fireworks-2027`，以 [TASK.md 最新版](TASK.md) 为准。[第二阶段发单 126adc5d](https://github.com/xifeng12/starlight-christmas-tree/blob/126adc5dbe90c5e8eaa87ae2f4b1f7faef53a995/tasks/TASK-20261228-001/TASK.md) 依据最终方案 v1.1 第 7 节。交付真人五指起势至年份定格与对应自动预览，复用冻结主花。真人近黑场可靠性、偏掌响应和实拍反馈尚待验证，第一阶段结论不覆盖这些新能力。交回候选与验收证据后停在第二阶段，不合并、部署、发布、关闭 Issue 或继续扩展演出。
+
+以下保留[第一阶段任务](https://github.com/xifeng12/starlight-christmas-tree/blob/2b53d7bc66b18420a946eec8954fd98feb5c4815/tasks/TASK-20261228-001/TASK.md)的历史记录。历史中的待确认与停点由上方用户决定更新。
 
 ## 2026-12-28 · 第一阶段新版验收复核
 
-**复核结论为 PASS，建议正式验收本版。** 五项增量均达到 [TASK.md](TASK.md) 的要求，V1–V5 通过。执行者已交付，用户最终确认另计。留在第一阶段，无需再派修复任务。
+**复核结论为 PASS，建议正式验收本版。** 五项增量均达到 [TASK.md](https://github.com/xifeng12/starlight-christmas-tree/blob/2b53d7bc66b18420a946eec8954fd98feb5c4815/tasks/TASK-20261228-001/TASK.md) 的要求，V1–V5 通过。执行者已交付，用户最终确认另计。留在第一阶段，无需再派修复任务。
 
 对照 [首版 465e8176](https://github.com/xifeng12/starlight-christmas-tree/blob/465e817607fca7d71f31508ae99df2aeea04e0f7/tasks/TASK-20261228-001/preview-5s.mp4) 与 [新版 732d8330](https://github.com/xifeng12/starlight-christmas-tree/blob/732d83308b920f2c434d440e9c6d8e3ac250212e/tasks/TASK-20261228-001/preview-5s.mp4)，新版实现为 `5e6de0ddc33767674aef6c9f3aa43f42c124e3cd`。依据 [codex-control 验收规则](https://github.com/xifeng12/codex-control/blob/4b8d14d8095323ad43ebe1d7fcb3392792ee8672/tasks/README.md#acceptance-review)，核对两版原片同一时码的画面序列、缩小画面、实现差异和执行回执。
 
@@ -27,7 +35,7 @@ V5 核实两版均为 5 秒、1920 × 1080、30 fps、无声。新版网页与�
 | 项目 | 内容 |
 | --- | --- |
 | 新版样片 | [preview-5s.mp4](preview-5s.mp4) · H.264 · 1920×1080 · 30 fps · 150 帧 · 5.000 秒 · 无声 · 6.6 MB |
-| 网页入口 | [fireworks_2027.html](../../fireworks_2027.html) |
+| 网页入口 | [fireworks_2027.html](https://github.com/xifeng12/starlight-christmas-tree/blob/2b53d7bc66b18420a946eec8954fd98feb5c4815/fireworks_2027.html) |
 | 实现提交 | `5e6de0ddc33767674aef6c9f3aa43f42c124e3cd` |
 | 首版对照 | [首版样片 `465e8176`](https://github.com/xifeng12/starlight-christmas-tree/blob/465e817607fca7d71f31508ae99df2aeea04e0f7/tasks/TASK-20261228-001/preview-5s.mp4) |
 
@@ -63,7 +71,7 @@ V5 核实两版均为 5 秒、1920 × 1080、30 fps、无声。新版网页与�
 
 **首版 V1–V5 均通过，仍在第一阶段。** 用户已确认网页播放流畅。结合本次候选实现 `e165d500` 已有的启动、重播复位及防重复触发记录，V1 从 INCONCLUSIVE 更新为 PASS。没有新增显卡型号、实测帧率或手机实拍结论。V2–V5 沿用前次复核。
 
-**下一授权动作**　依 [TASK.md](TASK.md) 完成剩余视觉优化并交回同一 5 秒样片。此前“仅建议、未授权实施”和“等待真机流畅度确认”已失效。新版尚未交付，首版结论不代替新版画面验收。继续停留在第一阶段。
+**下一授权动作**　依 [TASK.md](https://github.com/xifeng12/starlight-christmas-tree/blob/2b53d7bc66b18420a946eec8954fd98feb5c4815/tasks/TASK-20261228-001/TASK.md) 完成剩余视觉优化并交回同一 5 秒样片。此前“仅建议、未授权实施”和“等待真机流畅度确认”已失效。新版尚未交付，首版结论不代替新版画面验收。继续停留在第一阶段。
 
 ## 首版执行回执与原复核（历史）
 
