@@ -1,5 +1,13 @@
 # RESULT｜TASK-20261228-001 · 一掌新年 · 2027
 
+## 2026-12-28 · 用户正式验收第二阶段，授权第三阶段 P0-A
+
+**第二阶段正式通过。** 用户真人操作后确认握拳收光、张掌点火及其余实测项正常，明确同意进入第三阶段。此前“等待第二阶段真人实测”的停点解除。第一阶段视觉基线继续冻结，第二阶段五指方案 A 作为已验收交互基线保留。
+
+- 依据 [第二阶段任务](https://github.com/xifeng12/starlight-christmas-tree/blob/c63c011e907a27a0631c50ac88c0ede76a5044db/tasks/TASK-20261228-001/TASK.md)、[实现 412f6b96](https://github.com/xifeng12/starlight-christmas-tree/commit/412f6b9612b6563c61ba7718ad562d3726932459)、[执行回执 506f0786](https://github.com/xifeng12/starlight-christmas-tree/blob/506f0786081764f0be8f1f8fca941ca1db437e02/tasks/TASK-20261228-001/RESULT.md) 与 [定向复核 c63c011e](https://github.com/xifeng12/starlight-christmas-tree/blob/c63c011e907a27a0631c50ac88c0ede76a5044db/tasks/TASK-20261228-001/RESULT.md)。保留历史回执原文。用户反馈为实机正常，未提供逐次统计、帧差或原视频，不推定具体数值。无回调时序风险见下文，未收到对应实机故障反馈，不另开调查。
+- 第三阶段按最终开发方案 v1.1 第 7 节先做 P0-A 拍摄候选，范围以 [最新任务单](https://github.com/xifeng12/starlight-christmas-tree/blob/codex/fireworks-2027/tasks/TASK-20261228-001/TASK.md) 为准。第二阶段通过不等于整场拍摄线或正式互动线已通过。沿用有效证据，只补第三阶段新增、受影响或确实缺少的证据。
+- **下一授权动作**　本地 Codex 在原分支完成拍摄候选、验证及回写，交用户完整实拍与选片。未启动第三阶段开发，未授权 P0-B、P1、P2、合并、部署或发布。
+
 ## 2026-12-28 · 第二阶段定向修复复核
 
 **原两条失败轨迹通过，可以开始真人实测。第二阶段仍为 PARTIAL。** 复核 [实现 412f6b96](https://github.com/xifeng12/starlight-christmas-tree/blob/412f6b9612b6563c61ba7718ad562d3726932459/fireworks_2027.html) 和 [执行回执 506f0786](https://github.com/xifeng12/starlight-christmas-tree/blob/506f0786081764f0be8f1f8fca941ca1db437e02/tasks/TASK-20261228-001/RESULT.md)。对比发单 `bcbda8ee`，只有真人手势状态机及回执有改动。第一阶段冻结、自动预览及未受影响的已验项目沿用原结论。以下时间为合成输入时钟，不代表设备延迟。
