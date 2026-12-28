@@ -887,7 +887,7 @@ const TIP = [4, 8, 12, 16, 20], PIP = [3, 6, 10, 14, 18], MCP = [2, 5, 9, 13, 17
 const HAND = {
   foldMs: 90, foldFrames: 2, fistMs: 200, fistFrames: 3, openMs: 60, openFrames: 2,   // 确认所需的时长与不同视频帧数
   low: 0.4, high: 0.6,                      // 伸展度：低于 low 为收起，高于 high 才重新算张开
-  queueMs: 250, seenMs: 600, holdMs: 600, lostMs: 1000, gapMs: 230, gapOpenMs: 300, openLimitMs: 1200, introMs: 900,
+  queueMs: 250, seenMs: 600, holdMs: 600, lostMs: 1000, gapMs: 230, gapOpenMs: 300, openLimitMs: 1200, readyMs: 850,   // readyMs：锁手后数字 5 完整显现的时刻，首朵不早于它
 };
 const v3 = (a, b) => [a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)];
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len3 = (a) => Math.sqrt(dot3(a, a)) || 1e-6;
@@ -918,7 +918,7 @@ class HandShow {
     this.state = 'seek'; this.hold = null; this.ref = REF0; this.last = null; this.lastAt = -1e9; this.gapFrom = null; this.recover = 0;
     this.raw = Array(5).fill('open'); this.locked = Array(5).fill(false); this.armed = Array(5).fill(false); this.cand = Array(5).fill(null); this.trust = Array(5).fill(null);
     this.queue = []; this.fired = 0; this.firedAt = -1e9; this.paused = false; this.back = null;
-    this.fist = null; this.fistOk = false; this.primed = false; this.opening = null; this.full = null; this.at = 0; this.pauses = 0; this.lateOpen = 0; this.openBuf = [];
+    this.fist = null; this.fistOk = false; this.primed = false; this.opening = null; this.full = null; this.at = 0; this.readyAt = 0; this.thumbLast = false; this.pauses = 0; this.lateOpen = 0; this.openBuf = [];
   }
   get progress() { return this.hold ? Math.min(1, (this.hold.now - this.hold.t) / HAND.holdMs) : 0; }
   get left() { return this.locked.filter((v) => !v).length; }
@@ -941,7 +941,6 @@ class HandShow {
       const e = m.ext[i]; if (e < HAND.low + (i ? 0 : 0.12)) this.raw[i] = 'fold'; else if (e > HAND.high + (i ? 0 : 0.08)) this.raw[i] = 'open';
       if (this.raw[i] === 'open') { this.armed[i] = true; if (e > 0.72 || !this.trust[i]) this.trust[i] = m.tips[i]; }
     }
-    if (this.state === 'intro') return;
     this.checkFist(m, now);
     if (this.state === 'count') this.count(m, now); else if (this.state === 'dark') this.dark(m, now);
   }
@@ -955,7 +954,7 @@ class HandShow {
     const med = (f) => { const a = this.hold.list.map(f).sort((x, y) => x - y); return a[a.length >> 1]; };
     this.ref = { reach: [0, 1, 2, 3, 4].map((i) => med((q) => q.reach[i])), lat: Math.min(1.1, med((q) => q.latTip)), away: med((q) => q.away) };
     this.S = med((q) => q.S); this.span = med((q) => q.span); this.chir = Math.sign(med((q) => q.chir)); this.hold = null;
-    this.last = m; this.lastAt = now; this.state = 'intro'; this.at = now; this.trust = m.tips.slice(); this.raw.fill('open');
+    this.last = m; this.lastAt = now; this.state = 'count'; this.at = now; this.readyAt = now + HAND.readyMs; this.trust = m.tips.slice(); this.raw.fill('open'); this.armed.fill(true);   // 起势已确认五指张开，从此刻起就接收收指
     this.emit('lock', { chir: this.chir }, now);
   }
   // 同一只手：位置、大小、左右手形连续。左右标签只在位置也有跳动时参考
@@ -966,7 +965,13 @@ class HandShow {
     if (m.chir * this.chir < -0.12) return false;
     return !(side && this.side && side !== this.side && move > 0.45);
   }
+  // 暂停或失跟：已确认但还没发射的手指作废并解锁，须重新张开再收起才算数。已发射的身份不变
+  dropQueue() {
+    this.queue.forEach((q) => { this.locked[q.finger] = false; this.armed[q.finger] = false; this.cand[q.finger] = null; });
+    this.queue = []; this.thumbLast = this.left === 1 && !this.locked[0];
+  }
   miss(now) {
+    this.dropQueue();
     if (this.gapFrom === null) this.gapFrom = this.lastAt; this.recover = 0;
     this.cand.fill(null); this.fist = null; this.full = null; this.back = null;
   }
@@ -986,7 +991,7 @@ class HandShow {
       return;
     }
     const down = live.filter((i) => this.raw[i] === 'fold' && this.armed[i]);
-    if (live.filter((i) => this.raw[i] === 'fold').length >= 3) { this.paused = true; this.pauses++; this.cand.fill(null); this.emit('pause', { why: '一次收起三指以上' }, now); return; }
+    if (live.filter((i) => this.raw[i] === 'fold').length >= 3) { this.paused = true; this.pauses++; this.cand.fill(null); this.dropQueue(); this.emit('pause', { why: '一次收起三指以上' }, now); return; }
     live.forEach((i) => { if (!down.includes(i)) this.cand[i] = null; else if (!this.cand[i]) this.cand[i] = { t: now, n: 1 }; else this.cand[i].n++; });
     if (live.length < 2) return;                                             // 最后一指只参与握拳判断
     const moving = live.filter((i) => !down.includes(i) && m.ext[i] < 0.55).length;
@@ -1015,9 +1020,9 @@ class HandShow {
   tick(now, gatherMs) {
     if (this.state === 'seek' || this.state === 'lit') return;
     if (now - this.lastAt > HAND.lostMs) return this.reset('失跟超过 1 秒', now);
-    if (this.state === 'intro' && now - this.at >= HAND.introMs) { this.state = 'count'; this.armed = this.raw.map((r) => r === 'open'); }
+    if (this.queue.length && now - this.lastAt > HAND.gapOpenMs) this.dropQueue();   // 识别结果迟迟不来，也按失跟处理
     if (this.state === 'count') {
-      if (this.queue.length && now - this.firedAt >= HAND.queueMs) { const q = this.queue.shift(); this.fired++; this.firedAt = now; this.emit('fire', { ...q, n: this.fired }, now); }
+      if (this.queue.length && !this.paused && this.gapFrom === null && now >= this.readyAt && now - this.firedAt >= HAND.queueMs) { const q = this.queue.shift(); this.fired++; this.firedAt = now; this.emit('fire', { ...q, n: this.fired }, now); }
       if (this.fired === 4 && !this.queue.length && !this.paused && this.fistOk && this.fist && now - this.firedAt >= HAND.seenMs && this.gapFrom === null) { this.state = 'gather'; this.at = now; this.emit('gather', { finger: this.locked.indexOf(false) }, now); }
     } else if (this.state === 'gather' && now - this.at >= gatherMs) { this.state = 'dark'; this.emit('dark', {}, now); }
   }
