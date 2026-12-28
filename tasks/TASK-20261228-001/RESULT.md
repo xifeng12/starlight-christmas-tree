@@ -1,11 +1,19 @@
 # RESULT｜TASK-20261228-001 · 第一阶段 5 秒视觉样片
 
-**执行状态：PARTIAL。** 网页与样片均已完成。唯一缺口是有独立显卡的真机上的实时流畅度，本环境只有软件渲染，无法证明。用户验收另行判断。
+## 2026-12-28 · 补充复核与当前停点
+
+**首版 V1–V5 均通过，仍在第一阶段。** 用户已确认网页播放流畅。结合本次候选实现 `e165d500` 已有的启动、重播复位及防重复触发记录，V1 从 INCONCLUSIVE 更新为 PASS。没有新增显卡型号、实测帧率或手机实拍结论。V2–V5 沿用前次复核。
+
+**下一授权动作**　依 [TASK.md](TASK.md) 完成剩余视觉优化并交回同一 5 秒样片。此前“仅建议、未授权实施”和“等待真机流畅度确认”已失效。新版尚未交付，首版结论不代替新版画面验收。继续停留在第一阶段。
+
+## 首版执行回执与原复核（历史）
+
+**当时执行状态：PARTIAL。** 网页与样片均已完成。唯一缺口是有独立显卡的真机上的实时流畅度，本环境只有软件渲染，无法证明。用户验收另行判断。
 
 | 项目 | 内容 |
 | --- | --- |
-| 样片 | [preview-5s.mp4](preview-5s.mp4) · H.264 High · 1920×1080 · 30 fps · 150 帧 · 5.000 秒 · 无声 · 6.5 MB |
-| 网页入口 | [fireworks_2027.html](../../fireworks_2027.html) |
+| 样片 | [preview-5s.mp4](https://github.com/xifeng12/starlight-christmas-tree/blob/465e817607fca7d71f31508ae99df2aeea04e0f7/tasks/TASK-20261228-001/preview-5s.mp4) · H.264 High · 1920×1080 · 30 fps · 150 帧 · 5.000 秒 · 无声 · 6.5 MB |
+| 网页入口 | [fireworks_2027.html](https://github.com/xifeng12/starlight-christmas-tree/blob/465e817607fca7d71f31508ae99df2aeea04e0f7/fireworks_2027.html) |
 | 实现提交 | `e165d500a6be8445a3f33e2823b24b1a4721cfa9` |
 | 分支与基线 | `codex/fireworks-2027`，发单基线 `26244ad8` |
 
