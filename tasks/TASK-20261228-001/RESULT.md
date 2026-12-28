@@ -1,5 +1,25 @@
 # RESULT｜TASK-20261228-001 · 一掌新年 · 2027
 
+## 2026-12-28 · 第三阶段 P0-A 修订复核 · PARTIAL，待真人实拍
+
+按 [任务 b19a9117](https://github.com/xifeng12/starlight-christmas-tree/blob/b19a91178a95e4bdd53a0d5cf986a46599205fa2/tasks/TASK-20261228-001/TASK.md) 和 codex-control 4b8d14d8 复核 [实现 605ffac5](https://github.com/xifeng12/starlight-christmas-tree/blob/605ffac50a403bf6428322d651cdcbeaf6b6abf0/fireworks_2027.html)、[回执 f9c53782](https://github.com/xifeng12/starlight-christmas-tree/blob/f9c537825c96061505310c7be3f453935262eac9/tasks/TASK-20261228-001/RESULT.md) 及实物。**照片编排和两项原缺陷均 PASS，撤销上轮这两项 FAIL 对当前版本的阻断。可用本版实拍，暂不正式验收。** 第一、二阶段结论有效，未发现本次改动引入新的阻断。仅更新评审记录与 Issue 状态。
+
+### 画面与节奏 · PASS
+
+- 核对候选页和新版样片 SHA-256、两条视频的 Git 对象。对照 [6 张标准版](https://github.com/xifeng12/starlight-christmas-tree/blob/f9c537825c96061505310c7be3f453935262eac9/tasks/TASK-20261228-001/preview-30s-six.mp4) 与 [旧 14 张快闪](https://github.com/xifeng12/starlight-christmas-tree/blob/f9c537825c96061505310c7be3f453935262eac9/tasks/TASK-20261228-001/preview-30s-photos.mp4) 的画面和照片段声音。旧版前两张各 1 秒，12–17.5 秒连切 11 张，编号 4、8 暗部层次难看清，反复短促的低音加重了赶拍感。旧片仅作历史快闪对照。
+- 新版 10 秒由年份接首图，前五张各 1.5 秒，侧花交替，水面颜色和宽度跟着变。14.5 秒从方图切到暗横图，编号和山脊入场即辨。17.5 秒从竖图换横图，双柳展开，尾图完整停到 20 秒。约 20.2 秒边缘亮起，20.7 秒主体基本化尘，扇射已经接上。中央金柳和水面余光衔接完整，28–30 秒祝福清楚，无控件。边缘短暂受光没有吃掉主体阅读时间。
+- 建议保留 6 张为推荐值。横竖切换仍有宽度跳变，音色重复但节奏已舒缓，均不阻断。两版测试图不同，不能据此认定真实暗人像一定清晰。实拍重点看竖图中的脸与暗部。闪动抽查沿用执行端本批素材和区间的结果。
+
+### 编排与原缺陷 · PASS
+
+1. 用候选页内置 Three.js 在 Node 独立运行[拍表](https://github.com/xifeng12/starlight-christmas-tree/blob/605ffac50a403bf6428322d651cdcbeaf6b6abf0/fireworks_2027.html#L159-L170)、烟花生成和排声。0–14 张共 23 种有效组合的拍数、每图一次、首尾和终场时间均符合任务。8 张默认 30 秒，9 张切为 34.5 秒，14 张默认 42 秒，主动快闪 30 秒。选片排序、坏图和超量拦截、恢复及重播沿用同版浏览器回执。14 张回忆依据模拟手势计时和关键帧，尾图 T+23.5 至 T+26、祝福 T+34 至 T+36，未拿旧片当作 42 秒实录。
+2. [最低档](https://github.com/xifeng12/starlight-christmas-tree/blob/605ffac50a403bf6428322d651cdcbeaf6b6abf0/fireworks_2027.html#L954-L990)改为逐朵抽样。[关键帧](https://github.com/xifeng12/starlight-christmas-tree/blob/f9c537825c96061505310c7be3f453935262eac9/tasks/TASK-20261228-001/low-14-review.jpg)可见两岸收拢、尾图双柳、终场中央和侧柳及反射。23 种组合累计 999 个非扇射爆点逐一按时刻、位置核对最低档几何与声单，均有主体、3 条升空线和对应爆声。原漏点无图九朵为 26 和 8×47，14 张尾图左右各 63，终场中央 173、侧柳 75/75/52/52。降载仍生效。这是数据复核，实际最低档画面和档位按执行端取证，未在用户设备重跑。
+3. [退出清理](https://github.com/xifeng12/starlight-christmas-tree/blob/605ffac50a403bf6428322d651cdcbeaf6b6abf0/fireworks_2027.html#L1473-L1480)与[重播](https://github.com/xifeng12/starlight-christmas-tree/blob/605ffac50a403bf6428322d651cdcbeaf6b6abf0/fireworks_2027.html#L1701-L1705)分开。退出、Esc 和返回首页走 home → noPhotos → drop，释放照片并断开引用，旧解码失效。执行端记录重播复用 6 张、Esc 释放 6 张，纹理 20→14；同批重选再切无图 14→20→14，14 张返回 28→14。剩余为页面基线。采样器、列表、文件、缩略图及播放资源已清空，延迟解码未回填。此项按代码及同版资源记录判断。
+
+### 尚缺的实拍证据 · INCONCLUSIVE
+
+按下方[真人实测步骤](#真人实测步骤)只补缺项。沿用同条件连续实数，无计数才做连续 10 次到主花，至少 5 次成功且零误点火。选其中一条用真实 6 张演到点火后 24 秒，检查手势因果、五枝和年份、移手连续、照片可读、倒影、齐射、声音、祝福、实机流畅与控件。记录一名未看过分镜者静音观看后的自由描述。模拟和逐帧成片不能替代实拍。私人内容留本机，无需重测已通过项。**停在第三阶段，等待用户反馈，不启动 P0-B，不合并、部署、发布或关闭 Issue。**
+
 ## 2026-12-28 · 第三阶段 P0-A 修订候选 · 等待复核
 
 **开发完成，本地定向验收通过，整体 PARTIAL。** 依据 [b19a9117 任务单](https://github.com/xifeng12/starlight-christmas-tree/blob/b19a91178a95e4bdd53a0d5cf986a46599205fa2/tasks/TASK-20261228-001/TASK.md)，在原分支 `codex/fireworks-2027` 交付 [实现 605ffac5](https://github.com/xifeng12/starlight-christmas-tree/commit/605ffac50a403bf6428322d651cdcbeaf6b6abf0)。[上次复核 ed36701a](https://github.com/xifeng12/starlight-christmas-tree/blob/ed36701a9449e208dbd36f40f830cb261be907d4/tasks/TASK-20261228-001/RESULT.md) 的两项失败均已定向修复。真人计数、完整实拍、实机流畅度和观察者反馈待补。
