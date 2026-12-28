@@ -1,5 +1,13 @@
 # RESULT｜TASK-20261228-001 · 一掌新年 · 2027
 
+## 2026-12-28 · 第三阶段 P0-A 正式验收通过 · 第四阶段获授权
+
+**用户验收 PASS。** 用户确认真人实测各项正常，明确第三阶段正式通过。依据[第三阶段修订任务](https://github.com/xifeng12/starlight-christmas-tree/blob/5530b705242d0a1e8608b40def0e2308e9fa3478/tasks/TASK-20261228-001/TASK.md)、[实现 605ffac5](https://github.com/xifeng12/starlight-christmas-tree/commit/605ffac50a403bf6428322d651cdcbeaf6b6abf0)、[本地回执 f9c53782](https://github.com/xifeng12/starlight-christmas-tree/blob/f9c537825c96061505310c7be3f453935262eac9/tasks/TASK-20261228-001/RESULT.md)及[复核 5530b705](https://github.com/xifeng12/starlight-christmas-tree/blob/5530b705242d0a1e8608b40def0e2308e9fa3478/tasks/TASK-20261228-001/RESULT.md)，结束第三阶段待实拍状态。保留阶段一视觉、阶段二手势与本次第三阶段通过的选片、节拍、音画、最低档及资源释放基线。下方 PARTIAL 与停点保留为历史。
+
+用户反馈为实测结论，未提供逐次计数、逐帧延迟或观察者原话，不补造数据。第四阶段 P0-B 的 A1 正式线、A2 反馈测量与新增功能仍按[当前任务](TASK.md)判定，已有同条件有效记录可用，不重复拍摄已通过且未受影响的内容。
+
+**下一授权动作**　由本地 Codex 在原分支开发第四阶段完整互动版，定向验证、推送并回写本文件与 [Issue #6](https://github.com/xifeng12/starlight-christmas-tree/issues/6) 后停下。尚无第四阶段实现或验收结果。未授权 P1、P2、合并、部署或发布。
+
 ## 2026-12-28 · 第三阶段 P0-A 修订复核 · PARTIAL，待真人实拍
 
 按 [任务 b19a9117](https://github.com/xifeng12/starlight-christmas-tree/blob/b19a91178a95e4bdd53a0d5cf986a46599205fa2/tasks/TASK-20261228-001/TASK.md) 和 codex-control 4b8d14d8 复核 [实现 605ffac5](https://github.com/xifeng12/starlight-christmas-tree/blob/605ffac50a403bf6428322d651cdcbeaf6b6abf0/fireworks_2027.html)、[回执 f9c53782](https://github.com/xifeng12/starlight-christmas-tree/blob/f9c537825c96061505310c7be3f453935262eac9/tasks/TASK-20261228-001/RESULT.md) 及实物。**照片编排和两项原缺陷均 PASS，撤销上轮这两项 FAIL 对当前版本的阻断。可用本版实拍，暂不正式验收。** 第一、二阶段结论有效，未发现本次改动引入新的阻断。仅更新评审记录与 Issue 状态。
