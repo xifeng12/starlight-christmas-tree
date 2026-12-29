@@ -1,5 +1,16 @@
 # RESULT｜TASK-20261228-001 · 一掌新年 · 2027
 
+## 2026-12-29 · 第四阶段 P0-B 握拳收光复核 · 正常路径 PASS，阶段验收 INCONCLUSIVE
+
+按 [任务 8522a6bb](https://github.com/xifeng12/starlight-christmas-tree/blob/8522a6bb2bbad360665f37a60aaa652fd931d6f2/tasks/TASK-20261228-001/TASK.md) 与 [codex-control 2f36d324](https://github.com/xifeng12/codex-control/blob/2f36d3247d0617fb1f31e12cdc276d65c25cc2d9/tasks/README.md#acceptance-review) 复核 6a2fd690 → [60507482](https://github.com/xifeng12/starlight-christmas-tree/blob/60507482a648941752c0fbce84d49ed844b78cb3/fireworks_2027.html)、[本地回执 2174c191](https://github.com/xifeng12/starlight-christmas-tree/blob/2174c1914b4191de0a0efa6baa09f7b6d3930050/tasks/TASK-20261228-001/RESULT.md) 与 [7 组同刻画面](https://github.com/xifeng12/starlight-christmas-tree/blob/2174c1914b4191de0a0efa6baa09f7b6d3930050/tasks/TASK-20261228-001/gather-compare.png)。执行进度 PARTIAL。以下结论接替候选的“等待复核”，保留原记录。
+
+- **握拳收光与就绪提示 PASS（普通模式，连续跟踪）。** 对照图为合成手部输入驱动的实际浏览器画面。前一帧两版一致，+0.25 秒新版开始明显收暗，+0.95 秒金色余烬与水中倒影仍亮。+1.65 秒金色细圈清晰，+3.05 秒圈已退去，+3.10 秒横向星芒与圆圈形态不同。复核端从半尺寸对照图按原区域折算取样，+3.05 秒天空、远岸、湖面平均亮度信号分别约为各自收光前的 24%、28%、21%，旧版均接近 100%。与原尺寸回执的 24.9%、29.0%、23.0% 趋势一致。暗场水纹很浅，手机能否保留层次仍待实拍。
+- **手势判定和主花衔接 PASS（本轮影响范围）。** 未改手势状态机、阈值、排队与点火。执行端同输入事件时刻一致，提前张开未追发，撤销后可重新握稳。复核端比对 T+0.30 秒画面，五枝位置、亮度和湖面倒影无可见差别。[环境光和提示](https://github.com/xifeng12/starlight-christmas-tree/blob/60507482a648941752c0fbce84d49ed844b78cb3/fireworks_2027.html#L1843-L1858)每帧复位，T+0.16 秒起不再干预。手动不传真人时钟，平缓另走绘制入口。自动抽帧沿用回执，金柳与成字、照片、音效、平缓短看等沿用已通过记录，未重演全程。
+- **短暂漏识别时的可辨度 INCONCLUSIVE。** [失跟恢复](https://github.com/xifeng12/starlight-christmas-tree/blob/60507482a648941752c0fbce84d49ed844b78cb3/fireworks_2027.html#L1436-L1454)允许短空档保留蓄势，[反馈](https://github.com/xifeng12/starlight-christmas-tree/blob/60507482a648941752c0fbce84d49ed844b78cb3/fireworks_2027.html#L1765-L1784)在失跟时清掉光圈和星芒。复核端抽取候选的判定与提示逻辑，从已握稳的暗场输入每 40 毫秒一次的模拟手部测量值。就绪后 40 毫秒漏一次，继续握拳恢复时仍已就绪，光圈不续播，稍后正常张掌仍点火。另在张开趋势后 40 毫秒漏一次，星芒可提前消失，恢复后确认张开仍点火。这符合失跟时撤提示的设计，但可能错过短提示。仅为逻辑复现，未证明用户设备出现该现象或误点火。真人同组留意即可，不要求故意遮挡。
+- **识别频率 INCONCLUSIVE。** [送帧和计数](https://github.com/xifeng12/starlight-christmas-tree/blob/60507482a648941752c0fbce84d49ed844b78cb3/fireworks_2027.html#L1575-L1589)按播放时间变化送入，统计最近一秒送出且已取得有效 21 点结果的次数。[准备页](https://github.com/xifeng12/starlight-christmas-tree/blob/60507482a648941752c0fbce84d49ed844b78cb3/fireworks_2027.html#L1987-L1996)相机栏读轨道设置，开演使用每秒至少 8 次且当前有手。执行端编号源配合模拟推理，模拟相机 30 新帧、30 送入、30 有效，文件对照 30 新帧、127 送入、126 有效。仅后者证实重复，目标设备 138 次根因未定。重复可影响开演和手势帧数。若另行授权，先在原设备同秒对齐新帧标识、送入、结果、显示，再决定是否去重。本轮不改识别，不以此阻塞视觉补验。
+
+**下一步仅补同组真人数据。** A1 沿用适用实数，缺记录才补连续 10 次，至少 9 次到主花且 0 误点火。新版 A2 取 3 次有效张掌，首次可辨张开到横向首光逐次 ≤250 毫秒，另记至主花启动时差。就绪圈不能计作首光。借同组近黑补光拍屏判断收暗、水纹、一次扩圈与首光，私人素材留本机。第四阶段暂未正式通过，不进入 P1/P2，不合并、部署、发布或关闭 Issue。
+
 ## 2026-12-29 · 第四阶段 P0-B 握拳收光与张掌提示候选 · 等待复核
 
 **视觉与事件衔接本地 PASS，用户设备的 138 次/秒原因 INCONCLUSIVE，阶段整体 PARTIAL。** [任务 8522a6bb](https://github.com/xifeng12/starlight-christmas-tree/blob/8522a6bb2bbad360665f37a60aaa652fd931d6f2/tasks/TASK-20261228-001/TASK.md) · [实现 60507482](https://github.com/xifeng12/starlight-christmas-tree/commit/60507482a648941752c0fbce84d49ed844b78cb3) · [7 组同刻画面对照](gather-compare.png) · [演出页](../../fireworks_2027.html)
