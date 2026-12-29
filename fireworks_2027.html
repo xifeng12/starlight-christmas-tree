@@ -629,9 +629,9 @@ const makeDotGeo = (sparks) => {
   return dotGeo;
 };
 const dotMat = new THREE.ShaderMaterial({
-  uniforms: Object.assign(U, { uYear: { value: 1 }, uSky: { value: 1 } }), ...additive,
+  uniforms: Object.assign(U, { uYear: { value: 1 }, uSky: { value: 1 }, uAmbient: { value: 1 } }), ...additive,
   vertexShader: COMMON + GATHER + /* glsl */`
-    attribute vec3 aV; attribute vec4 aQ; attribute vec3 aK; uniform float uYear, uSky; varying vec3 vC;
+    attribute vec3 aV; attribute vec4 aQ; attribute vec3 aK; uniform float uYear, uSky, uAmbient; varying vec3 vC;
     void main(){
       vec3 p = position, col = vec3(0.); float I = 0., sz = aQ.w, sd = aK.y, k = aK.x;
       if (k < .5) {                                                   // 火星
@@ -651,7 +651,7 @@ const dotMat = new THREE.ShaderMaterial({
           float tw = twinkle(sd);
           float gone = uFall > 0. ? clamp((uFall - .3 * fract(sd * 61.)) / .9, 0., 1.) : 0.; p += vec3((fract(sd * 23.) - .5) * 8. * gone, -12. * gone * gone, 0.);
           I = (1. - gone) * (1. - gone) * aQ.z * tw * (1. + 2.2 * exp(-a * 7.)) * (uMirror > .5 ? .62 : 1.); col = mix(mix(vec3(1., .47, .12), vec3(1., .74, .37), smoothstep(.62, .9, aQ.w)), vec3(1., .86, .6), exp(-a * 6.)); }
-      } else { I = aQ.z * (.85 + .15 * sin(uClock * 2. + sd * 40.)); col = mix(vec3(1., .55, .22), vec3(.75, .8, 1.), step(.86, aV.x)); }
+      } else { I = aQ.z * (.85 + .15 * sin(uClock * 2. + sd * 40.)) * uAmbient; col = mix(vec3(1., .55, .22), vec3(.75, .8, 1.), step(.86, aV.x)); }
       float vis; vec3 w = place(p, vis);
       if (k > 3.5 && uMirror > .5) w.y = -position.y * 1.;
       vec4 c = uVP * vec4(w, 1.); gl_Position = c; vC = col * I * vis;
@@ -693,8 +693,10 @@ const FBM = /* glsl */`
 const skyU = { uCam: { value: new THREE.Vector3() }, uFx: { value: new THREE.Vector3() }, uFy: { value: new THREE.Vector3() }, uFz: { value: new THREE.Vector3() }, uGlow: { value: 0 }, uSmoke: { value: 0 }, uWT: { value: 0 }, uStir: { value: 0 }, uBreak: { value: 0 }, uLit: { value: new THREE.Vector2() }, uRefl: { value: null }, uRes: U.uRes };
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const envMat = new THREE.ShaderMaterial({
-  uniforms: skyU, depthTest: false, depthWrite: false, vertexShader: QUAD_VS,
+  uniforms: { ...skyU, uAmbient: U.uAmbient, uCue: { value: new THREE.Vector4(0, 0, 0, 0) } }, depthTest: false, depthWrite: false, vertexShader: QUAD_VS,
   fragmentShader: /* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D uRefl; uniform vec2 uRes; ${FBM}
+    uniform float uAmbient;
+    uniform vec4 uCue; // 掌心暖光、就绪圈半径与强度、张掌星芒
     vec3 sky(vec3 d){
       float az = d.x / -d.z, el = d.y / -d.z;
       vec3 c = night(d);
@@ -709,7 +711,15 @@ const envMat = new THREE.ShaderMaterial({
         c += vec3(.60,.34,.17) * uSmoke * smoothstep(.40, .82, n) * exp(-rad * rad / 560.) * .055;
       }
       float rg = ridge(az), m = smoothstep(rg + .0012, rg - .0012, el);
-      return mix(c, vec3(.0009,.0014,.0030) + vec3(.5,.22,.07) * uGlow * .006 * exp(-abs(az) * 3.) , m);
+      c = mix(c, vec3(.0009,.0014,.0030) + vec3(.5,.22,.07) * uGlow * .006 * exp(-abs(az) * 3.), m) * uAmbient;
+      if (uCue.x > 0. || uCue.w > 0.) {
+        float r = length(q), edge = abs(r - uCue.y);
+        vec3 gold = vec3(1., .43, .085);
+        c += gold * uCue.x * exp(-r * .63);
+        c += uCue.z * (vec3(1., .65, .24) * exp(-edge * edge * 52.) + gold * .15 * exp(-edge * 1.9));
+        c += uCue.w * (gold * exp(-r * .55) + vec3(1., .76, .36) * exp(-abs(q.y) * 9. - abs(q.x) * .29));
+      }
+      return c;
     }
     void main(){
       vec3 d = ray(vUv);
@@ -746,8 +756,8 @@ const envMat = new THREE.ShaderMaterial({
       float rg = ridge(az + s2 * .004) * 1.25; base = mix(base, vec3(.0009,.0014,.0029), smoothstep(rg, rg * .35, el + s1 * .004) * .85);
       float gx = (w.x - uLit.x) / (30. + dist * .12);
       base += vec3(.95,.44,.15) * uGlow * .007 * exp(-gx * gx) * (.35 + 1.1 * cut) * smoothstep(900., 60., dist);
-      gl_FragColor = vec4(base + r * cut * mix(1.25, .60, uStir) * mix(1., (.10 + 1.5 * gap), uBreak) * mix(1., .35 + .65 * smoothstep(0., .10, vUv.y), uBreak), 1.);
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, night(vec3(0., 0., -1.)) * .3, smoothstep(.003, 0., -d.y) * .7);
+      gl_FragColor = vec4(base * uAmbient + r * cut * mix(1.25, .60, uStir) * mix(1., (.10 + 1.5 * gap), uBreak) * mix(1., .35 + .65 * smoothstep(0., .10, vUv.y), uBreak), 1.);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, night(vec3(0., 0., -1.)) * .3 * uAmbient, smoothstep(.003, 0., -d.y) * .7);
     }`,
 });
 
@@ -879,12 +889,13 @@ function renderQuiet(t, pre) {
   }
   g.restore();
 }
-function renderAt(t, waterTime = t, pre = null) {
+function renderAt(t, waterTime = t, pre = null, liveNow = 0) {
   if (!$('quiet').hidden) return renderQuiet(t, pre);
   setCamera(t); showPre(pre);
   U.uClock.value = pre ? waterTime : t; U.uYear.value = pre ? pre.year : 1; U.uSky.value = t < 0 ? smooth(-1.1, -0.08, t) : 1; U.uTop.value = frameTop(Math.max(T0, t), 0);
   U.uT.value = t; U.uCenter.value = smooth(T0 + 1.12, T0 + 1.6, t);
   const tau = t - T0;
+  setGatherLight(liveNow, tau);
   // 整体照度：张掌一次起亮，之后只缓慢衰减，不反复闪烁
   const flash = tau < 0 ? 0 : (1 - Math.exp(-tau * 16)) * (0.55 * Math.exp(-tau * 2.6) + 0.72 * smooth(0.15, 0.8, tau) * Math.exp(-Math.max(0, tau - 0.8) * 0.5));
   skyU.uGlow.value = (pre ? pre.glow : 0) + 0.10 * calm * smooth(0.45, 0.85, t) * (tau < 0 ? 1 : Math.exp(-tau * 9)) + flash + 0.16 * smooth(1.6, 2.1, tau);
@@ -1746,6 +1757,7 @@ const machine = new HandShow((k, d, now) => liveEvent(k, d, now));
 const soft = (x, lim) => lim * Math.tanh(x / lim), palmX = (x, k) => soft((x / k - 0.5) * 46, 14);
 function liveReset(now) {
   Object.assign(live, { lockAt: 0, tips: tipHome.map((h) => h.clone()), lastOpen: tipHome.map((h) => h.clone()), trail: Array.from({ length: 5 }, () => []), gone: Array(5).fill(false), flowers: [], num: [5, 0, -99, 0], numAt: new THREE.Vector3(PALM.x, PALM.y - 1.5, 0), gatherAt: 0, darkAt: 0, primedAt: 0, trend: 0, trendAt: 0, litAt: 0, fade: 0, fadeAt: 0, seen: 0, lit: null, water: now });
+  live.shade = 1; live.shadeAt = 0;
   palmNow.copy(PALM); calm = 1; U.uLive.value = 0;
 }
 // 画面坐标 → 场景坐标：掌心随手移动，指尖按手掌大小归一，远近不影响造型
@@ -1754,6 +1766,7 @@ function onHand(pts, now, side, k) {
   live.k = k; if (mode === 'prep') { drawBones(pts, k); live.handOk = !!pts; live.prepHand = pts ? measureHand(pts) : null; return; }
   if (mode !== 'live' || !live.armed) return;
   machine.update(pts, now, side);
+  if (machine.gapFrom !== null) live.primedAt = live.trendAt = 0;
   const m = machine.last; if (!m || machine.state === 'seek' || machine.state === 'lit' || machine.gapFrom !== null) return;
   const j = Math.min(1, (now - (live.seen || now)) / 1000); live.seen = now; const a = 1 - Math.exp(-j * 22), b = 1 - Math.exp(-j * 6);
   for (let i = 0; i < 5; i++) { toScene(m.tips[i], m, still); live.tips[i].distanceTo(still) > 14 ? live.tips[i].lerp(still, 0.5) : live.tips[i].lerp(still, a); if (m.ext[i] > 0.72) live.lastOpen[i].copy(live.tips[i]); }
@@ -1765,8 +1778,8 @@ function liveEvent(k, d, now) {
   if (k === 'pause') { live.round.pause++; }
   if (k === 'gather') { live.gatherAt = now; live.last = d.finger; diveFrom.copy(live.tips[d.finger]); snd.play(planGather(GATHER_MS / 1000)); }
   if (k === 'dark') live.darkAt = now;
-  if (k === 'primed') { live.primedAt = now; live.trendAt = 0; }
-  if (k === 'trend') { live.trendAt = now; }
+  if (k === 'primed') { live.primedAt = performance.now(); live.trendAt = 0; }
+  if (k === 'trend') { live.primedAt = 0; live.trendAt = now; }
   if (k === 'unprimed') { live.trendAt = 0; live.primedAt = 0; }
   if (k === 'ignite') ignite(d, now);
   if (k === 'reset') { snd.hush(); note(`中断：${d.why}，已发 ${d.fired} 朵${d.pauses ? `，暂停 ${d.pauses} 次` : ''}`); const w = live.water; liveReset(now); live.water = w; live.fadeAt = now; cue('张开五指，稳住'); }
@@ -1826,6 +1839,24 @@ function releaseStar(id, cancelled = false) {
   reel.begin();
   snd.play(live.after);
 }
+// 只调环境底光。星、余烬、倒影和主花在各自的发光层，切换路径时每帧恢复默认值。
+function setGatherLight(now, tau) {
+  const light = envMat.uniforms.uCue.value;
+  light.set(0, 0, 0, 0);
+  U.uAmbient.value = 1;
+  if (!now || !live.gatherAt || tau >= 0.16) return;
+  const age = (now - live.gatherAt) / 1000;
+  U.uAmbient.value = 1 - 0.81 * smooth(0, 0.5, age) * smooth(0, 1, live.shade) * (1 - smooth(0, 0.16, tau));
+  if (live.trendAt) light.w = 1.15 * (1 - smooth(0, 0.12, tau));
+  if (tau >= 0) return;
+  light.x = 0.32 * calm * smooth(1.12, 1.30, age);
+  if (live.primedAt) {
+    const s = (now - live.primedAt) / 1000;
+    light.y = lerp(1.6, 7.5, 1 - (1 - clamp(s / 0.68)) ** 2);
+    light.z = 1.25 * smooth(0, 0.09, s) * (1 - smooth(0.20, 0.68, s));
+  }
+}
+
 function renderLive(now) {
   const manual = mode === 'tap';
   if (!manual) machine.tick(now, GATHER_MS);
@@ -1836,7 +1867,7 @@ function renderLive(now) {
   }
   const c = now / 1000, water = (now - live.water) / 1000;
   if (live.litAt) {
-    const t = T0 + reel.at(); calm = 1; renderAt(t, water, null);
+    const t = T0 + reel.at(); calm = 1; renderAt(t, water, null, manual ? 0 : now);
     if (t > T0 + 3 && eye.stream) eye.release();                // 年份停稳后释放相机
     if (t > timeline.end + 1.5) { if (!ended && !manual) note('完整演完'); finish(); } return;
   }
@@ -1849,10 +1880,19 @@ function renderLive(now) {
     const away = live.gone[i] || (live.gatherAt && i === live.last); stars[i].I = away ? 0 : on * live.dim * (machine.cand[i] ? 1.7 : 1);
   }
   let t = -2; if (live.gatherAt) t = Math.min(HOLD_T, DIVE0 + ((now - live.gatherAt) / 1000) * GATHER_RATE);
-  // 握拳等待：呼吸光。重新蓄势完成后更亮；刚开始张手时先给一点微光，但不触发主花
+  // 短暂丢手时识别器可能保留蓄势，画面不续播已中断的提示。
+  if (!manual && live.darkAt) {
+    if (!machine.primed || paused) live.primedAt = live.trendAt = 0;
+    if (!machine.opening) live.trendAt = 0;
+    // 提前松手、蓄势撤销或持续失跟时退回夜色。重新握拳时渐暗，光圈仍只由 primed 发起。
+    const released = (!machine.primed && !machine.fist) || now - machine.lastAt > HAND.gapOpenMs;
+    const dt = now - (live.shadeAt || now);
+    live.shade = clamp(live.shade + (released ? -dt / 320 : dt / HAND.fistMs));
+    live.shadeAt = now;
+  }
   const breath = 0.5 + 0.12 * Math.sin(c * 2.2), want = !live.darkAt ? 1 : live.trendAt ? 1.5 : live.primedAt ? breath + 0.18 : breath * 0.6; calm = lerp(calm, want, live.trendAt ? 0.6 : 0.12);
   const year = 0.3 + 0.7 * (live.lockAt ? smooth(0, 1, (now - live.lockAt) / 1000) : 1 - smooth(0, 0.8, (now - (live.fadeAt || -1e9)) / 1000));
-  renderAt(t, water, { clock: c, dust: [live.lockAt / 1000, live.lockAt ? 1 : 0], tips: live.tips, stars, flowers: live.flowers, num: [live.num[0], live.num[1], live.num[2], live.lockAt ? live.dim * (live.gatherAt ? 1 - smooth(0, 0.45, (now - live.gatherAt) / 1000) : 1) : 0], numAt: live.numAt, year, glow: flowerGlow(live.flowers, c) });
+  renderAt(t, water, { clock: c, dust: [live.lockAt / 1000, live.lockAt ? 1 : 0], tips: live.tips, stars, flowers: live.flowers, num: [live.num[0], live.num[1], live.num[2], live.lockAt ? live.dim * (live.gatherAt ? 1 - smooth(0, 0.45, (now - live.gatherAt) / 1000) : 1) : 0], numAt: live.numAt, year, glow: flowerGlow(live.flowers, c) }, manual ? 0 : now);
 }
 
 // =============================================================================
@@ -1952,7 +1992,8 @@ async function prepare() {
 function prepTick() {                                         // 只有拿到有效单手 21 点，才允许开演
   if (live.starting) return;
   if (!eye.open) return; const n = eye.rate(), m = live.prepHand, ready = n >= 8 && !!m; $('sRate').textContent = `每秒 ${n} 次`; $('begin').disabled = $('beginWin').disabled = !ready;
-  guide(!m ? '把一只手放进画面，掌心朝向相机。' : n < 8 ? '识别还不够快，请给手补一点光，或关掉其他占用显卡的程序。' : m.S < 0.1 ? '手离得有点远，靠近一些。' : m.S > 0.62 ? '手离得太近，退后一些。' : m.ext.slice(1).some((e) => e < 0.75) ? '已认出手。五指都张开试试。' : m.latTip < 0.22 || m.away < 1.2 ? '拇指再向外张开一些，倒数会更准。' : '五指清楚，可以开演。一次收一两指，都收完后握拳，等画面暗下来再张开。');
+  const release = gentle.checked ? '握拳保持约两秒再张掌。' : '握拳保持，等掌心光圈扩开再张掌。';
+  guide(!m ? '把一只手放进画面，掌心朝向相机。' : n < 8 ? '识别还不够快，请给手补一点光，或关掉其他占用显卡的程序。' : m.S < 0.1 ? '手离得有点远，靠近一些。' : m.S > 0.62 ? '手离得太近，退后一些。' : m.ext.slice(1).some((e) => e < 0.75) ? '已认出手。五指都张开试试。' : m.latTip < 0.22 || m.away < 1.2 ? '拇指再向外张开一些，倒数会更准。' : '五指清楚，可以开演。一次收一两指。' + release);
 }
 async function begin(full) {
   if ($('begin').disabled) return; $('begin').disabled = $('beginWin').disabled = true; guide('正在为这台设备选定画质。');
