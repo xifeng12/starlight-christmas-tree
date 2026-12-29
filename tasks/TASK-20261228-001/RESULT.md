@@ -1,5 +1,14 @@
 # RESULT｜TASK-20261228-001 · 一掌新年 · 2027
 
+## 2026-12-29 · 第四阶段 P0-B 平缓短看修复复核 · PASS，阶段整体 PARTIAL
+
+按 [任务 b7bf21f1](https://github.com/xifeng12/starlight-christmas-tree/blob/b7bf21f197d038060391d8af8c86d5827fda2b9f/tasks/TASK-20261228-001/TASK.md) 和 codex-control fe378dbe 核对[实现 6a2fd690](https://github.com/xifeng12/starlight-christmas-tree/blob/6a2fd6909c1d0738c9dd8de4340544a977a2df59/fireworks_2027.html#L821-L881)与[回执 ab3407b8](https://github.com/xifeng12/starlight-christmas-tree/blob/ab3407b8ca2c9f8473af0dab74cf0e0b5b2c6e56/tasks/TASK-20261228-001/RESULT.md)。**复核 9eb6040b 中的短看误显照片问题已解决。** 本轮实现仅修改 renderQuiet。只有完整演出按照片或祝福时刻淡出年份、绘制后段，短看保持年份与五个光点。选片、倒数、时钟、0.8 秒缓冲和重播入口均未改。
+
+- **5 秒、10 秒短看及重播 PASS。** 执行端 Chromium 使用 6 张编号图，四次共 3,831 帧，照片绘制与音源启动均为 0，停帧为 2027，选片仍保留。复核端独立运行候选页的模式选择、重播、拍表及平缓绘制函数，模拟时钟与 Canvas 调用。首播与重播在 5.4 / 10.4 秒及结束阈值后的取样均为年份不透明度 1、五个光点、无照片。实际浏览器连续帧依据执行回执。
+- **完整平缓自动预览 PASS。** 同一拍表 9.754 秒无照片，10.003 秒开始绘制首图，10.209 秒不透明度约 0.64，10.410 秒为 1。与执行端补查的音效、静音场次一致，未禁用整场照片。
+
+**仅余普通真人 A1/A2 数据待补。** 普通真人识别、点火与画质未受影响。沿用 ff1d12e6 的适用记录，不因本次修复重测，不重开其他通过项。A1 连续 10 次至少 9 次成功、0 次误点火。A2 同组 3 次有效释放逐次首光 ≤250 毫秒，另列主花启动时差。等用户反馈脱敏实数后再判第四阶段，暂不进入 P1/P2，不合并、部署、发布或关闭 Issue。
+
 ## 2026-12-28 · 第四阶段 P0-B 平缓短看修复候选 · 等待复核
 
 **短看修复本地 PASS，第四阶段整体 PARTIAL。** [实现 6a2fd690](https://github.com/xifeng12/starlight-christmas-tree/commit/6a2fd6909c1d0738c9dd8de4340544a977a2df59) 按 [任务 b7bf21f1](https://github.com/xifeng12/starlight-christmas-tree/blob/b7bf21f197d038060391d8af8c86d5827fda2b9f/tasks/TASK-20261228-001/TASK.md) 修复 [复核 9eb6040b](https://github.com/xifeng12/starlight-christmas-tree/blob/9eb6040beb23ac96663d42eacdd11816bc098be3/tasks/TASK-20261228-001/RESULT.md) 记录的越界。只改了 [renderQuiet](../../fireworks_2027.html#L821)。仅完整场按首图或祝福时刻淡出年份并绘制后段。短看保留原选片、倒数、时钟与 0.8 秒结束缓冲。
