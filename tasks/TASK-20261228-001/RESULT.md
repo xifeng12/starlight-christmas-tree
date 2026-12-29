@@ -1,5 +1,26 @@
 # RESULT｜TASK-20261228-001 · 一掌新年 · 2027
 
+## 2026-12-28 · 第四阶段 P0-B 平缓短看修复候选 · 等待复核
+
+**短看修复本地 PASS，第四阶段整体 PARTIAL。** [实现 6a2fd690](https://github.com/xifeng12/starlight-christmas-tree/commit/6a2fd6909c1d0738c9dd8de4340544a977a2df59) 按 [任务 b7bf21f1](https://github.com/xifeng12/starlight-christmas-tree/blob/b7bf21f197d038060391d8af8c86d5827fda2b9f/tasks/TASK-20261228-001/TASK.md) 修复 [复核 9eb6040b](https://github.com/xifeng12/starlight-christmas-tree/blob/9eb6040beb23ac96663d42eacdd11816bc098be3/tasks/TASK-20261228-001/RESULT.md) 记录的越界。只改了 [renderQuiet](../../fireworks_2027.html#L821)。仅完整场按首图或祝福时刻淡出年份并绘制后段。短看保留原选片、倒数、时钟与 0.8 秒结束缓冲。
+
+**本地实测**　Windows 独立无头 Chromium 145，960×540，离线打开候选 HTML。勾选平缓演出，使用同一批 01–06 编号合成图。每次返回首页后重新选图，每种短看结束后点一次“再看一次”。记录前景 Canvas 每帧实际文字、透明度、光点和图片绘制，核对停帧截图。未接入相机、用户浏览器会话或服务。
+
+| 路径 | 实际绘制帧数 | 原越界时刻及结束停帧 | 结论 |
+| --- | ---: | --- | --- |
+| 5 秒首播 | 669 | 5.400 秒、5.805 秒均为 2027 | PASS |
+| 5 秒重播 | 654 | 5.397 秒、5.802 秒均为 2027 | PASS |
+| 10 秒首播 | 1,119 | 10.401 秒、10.814 秒均为 2027 | PASS |
+| 10 秒重播 | 1,389 | 10.400 秒、10.808 秒均为 2027 | PASS |
+
+四次短看共 3,831 帧，图片绘制和音源启动均为 0 次。年份完全显现后每帧不透明度均为 1，五个光点保留，无后段。四次结束停帧截图一致，均未清掉 6 张照片。10 秒首播和重播均按 5→1 倒数。
+
+**完整平缓自动预览对照 PASS。** 首次采集在 8.48 至 10.55 秒之间缺帧，未据此判定切入时刻。仅补查这个切点。默认音效下 9.754 秒尚无照片，10.003 秒首图开始淡入，10.209 秒不透明度约 0.65，10.410 秒清晰显示 01。静音对照在 10.002 秒开始淡入，10.409 秒同样完整显示 01。
+
+**普通真人 A1/A2 仍为 INCONCLUSIVE。** 用户正在同步记录成功率和张掌响应延迟。本次未改普通真人路径、识别、点火、画质或拍表，沿用 ff1d12e6 上适用的同条件实数，无须因本次提交重测。前三阶段和第四阶段其他通过项沿用原证据。未使用托管 CI，未改历史样片。
+
+**停在第四阶段修复候选，等待复核。** 未进入 P1/P2，未合并、部署、发布或关闭 Issue。以下保留历史记录。
+
 ## 2026-12-28 · 第四阶段 P0-B 复核 · PARTIAL
 
 按 [第四阶段任务](https://github.com/xifeng12/starlight-christmas-tree/blob/07e3b668a37329d892c7feb4348ed8c4a66cb2c7/tasks/TASK-20261228-001/TASK.md) 和 codex-control 4b8d14d8，核对[实现 ff1d12e6](https://github.com/xifeng12/starlight-christmas-tree/blob/ff1d12e6d940009ebc31e6c7d828edb725088dce/fireworks_2027.html)、[执行回执 07e3b668](https://github.com/xifeng12/starlight-christmas-tree/blob/07e3b668a37329d892c7feb4348ed8c4a66cb2c7/tasks/TASK-20261228-001/RESULT.md) 与第三阶段验收基线 0a20bd29 的增量。**可在普通真人模式补 A1/A2，暂不正式验收。** 新发现一处平缓短看越界，修正下方回执“A5–A7 全部通过”的范围。前三阶段原验收保留。
