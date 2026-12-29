@@ -842,14 +842,20 @@ function renderQuiet(t, pre) {
       });
     }
   } else {
-    const { times, volley, fall, wish: at } = timeline;
-    const fade = smooth(T0, T0 + 1.4, t) * (1 - smooth((times[0] ?? at) - 1, times[0] ?? at, t));
+    let fade = smooth(T0, T0 + 1.4, t);
+    if (act3) {
+      const end = timeline.times[0] ?? timeline.wish;
+      fade *= 1 - smooth(end - 1, end, t);
+    }
     g.globalAlpha = fade; g.font = '1.9px Georgia, serif'; g.fillText('2027', 0, 0);
     g.globalAlpha = 1;
     for (let i = 0; i < 5; i++) {
       const a = t - T0 - i * 0.16;
       light((i - 2) * 0.68, -1.45 + Math.abs(i - 2) * 0.16, 0.055, smooth(0, 0.6, a) * fade);
     }
+  }
+  if (act3 && t >= T0) {
+    const { times, volley, fall, wish: at } = timeline;
     for (const c of cues) {
       if (c.type === 'fan') continue;
       const age = t - c.t, v = smooth(0, 0.5, age) * (1 - smooth(0.65, 2.2, age));
